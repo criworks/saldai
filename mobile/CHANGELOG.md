@@ -19,6 +19,8 @@ del formato; el texto de cada entrada es el original.
 
 
 ## [Unreleased]
+
+## [1.9.0] - 2026-12-17
 ### Added
 - **El botón de alarma: un movimiento se marca como recurrente desde el movimiento.** Está en la fila de la fecha, con fondo transparente cuando no se repite y gris cuando sí, y activo dice cada cuánto, porque "recurrente" sin la frecuencia obliga a abrirlo para saber qué quedó configurado. Sirve en los tres casos: eligiendo la frecuencia mientras registrás un movimiento (el plan se crea junto con él), marcando uno que ya existe de cualquier fecha (el plan se ancla en su fecha y esa primera vez queda confirmada, así lo que ya tenías registrado no vuelve a pedir confirmación) y cambiando la frecuencia de uno que ya se repite, que vale de hoy en adelante y deja como estaban las propuestas pendientes de antes. **Eliminar la recurrencia corta el plan desde hoy y no borra ningún movimiento**: lo dice la confirmación, porque "eliminar" al lado de un movimiento se lee como borrar el movimiento. Lo que quedó por confirmar de antes de hoy sigue ahí hasta que lo decidas. Con la función de recurrencias apagada el botón no aparece.
 
