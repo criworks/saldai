@@ -19,6 +19,7 @@ import {
   hoyCivil,
   isoAChileno,
   movimientoDeLaPropuesta,
+  planVivoDeLaCadena,
   propuestasPendientes,
   sumarDias,
   unirCamposEditados,
@@ -32,6 +33,8 @@ import type {
   Movimiento,
   NuevaRecurrencia,
   Recurrencia,
+  RecurrenciaDeMovimiento,
+  Repeticion,
 } from '@saldai/core'
 import { mockFeedConfig } from './config'
 import { MOVIMIENTOS, MOVIMIENTOS_MUCHOS, movimientoDeMentira } from './datos'
@@ -92,7 +95,7 @@ const ERRORES_POR_ITEM: { prefijo: string; espera: number; mensaje: string }[] =
   { prefijo: 'error token', espera: 300, mensaje: 'Error simulado: Token de sesión expirado o inválido' },
 ]
 
-export async function crearMovimiento(input: string) {
+export async function crearMovimiento(input: string, recurrencia?: RecurrenciaDeMovimiento) {
   const partes = input.split(',').map(p => p.trim())
   const item = partes[1] || input
   const monto = parseInt(partes[0].replace(/[^0-9]/g, ''), 10) || 9999
@@ -110,6 +113,14 @@ export async function crearMovimiento(input: string) {
   const nuevo = movimientoDeMentira(Date.now().toString(), monto, item, categorizar(item))
   MOVIMIENTOS.unshift(nuevo)
 
+  // Con recurrencia, el alta crea además el plan y deja esta primera ocurrencia
+  // confirmada: es lo que hace la función de Postgres, y el mock tiene que
+  // dejar el mismo estado o la propuesta de hoy volvería a aparecer.
+  if (recurrencia) {
+    const plan = planDelMovimiento(nuevo, recurrencia)
+    nuevo.recurrencia_id = plan.id
+  }
+
   // `POST /movimientos` devuelve lo que armó el parser, no la fila cruda: de ahí
   // salen `montoFormateado`, `categoriaSrc` y `fechaFormateada`. El mock las
   // faltaba y el tipo del contrato lo cacheó.
@@ -121,6 +132,7 @@ export async function crearMovimiento(input: string) {
       categoriaSrc: 'item' as const,
       fechaFormateada: isoAChileno(nuevo.fecha),
     },
+    ...(nuevo.recurrencia_id ? { recurrenciaId: nuevo.recurrencia_id } : {}),
   }
 }
 
@@ -187,6 +199,11 @@ const RECURRENCIAS: Recurrencia[] = [
     metodo: 'TC',
     notas: null,
     frecuencia: 'mensual',
+    // La regla en null es "derivá del ancla", que es el default del dominio.
+    dia_de_la_semana: null,
+    semana_del_mes: null,
+    dia_del_mes: null,
+    mes_del_anio: null,
     // Tres meses atrás del día de hoy, así el mock siempre tiene propuestas
     // pendientes sin que haya que editar una fecha a mano cada mes.
     vigente_desde: aIsoCivil(sumarDias(hoyCivil(), -92)),
@@ -211,11 +228,14 @@ export async function fetchRecurrencias() {
   }
 }
 
-export async function fetchPropuestas() {
+export async function fetchPropuestas(hasta?: string) {
   await esperar(400)
 
+  // La misma regla que la API: `hasta` solo estira la ventana hacia adelante,
+  // nunca antes de hoy, porque lo atrasado se debe igual.
   const hoy = aIsoCivil(hoyCivil())
-  const pendientes = propuestasPendientes(RECURRENCIAS, DECISIONES, { hasta: hoy })
+  const tope = hasta && hasta > hoy ? hasta : hoy
+  const pendientes = propuestasPendientes(RECURRENCIAS, DECISIONES, { hasta: tope })
 
   return {
     ok: true as const,
@@ -250,6 +270,7 @@ export async function crearRecurrencia(plan: NuevaRecurrencia) {
     metodo: Recurrencia['metodo']
     notas: string | null
     frecuencia: Recurrencia['frecuencia']
+    repeticion: Repeticion
     vigenteDesde: string
     vigenteHasta: string | null
     zona: string
@@ -266,6 +287,10 @@ export async function crearRecurrencia(plan: NuevaRecurrencia) {
     metodo: campos.metodo,
     notas: campos.notas,
     frecuencia: campos.frecuencia,
+    dia_de_la_semana: campos.repeticion.diaDeLaSemana,
+    semana_del_mes: campos.repeticion.semanaDelMes,
+    dia_del_mes: campos.repeticion.diaDelMes,
+    mes_del_anio: campos.repeticion.mesDelAnio,
     vigente_desde: campos.vigenteDesde,
     vigente_hasta: campos.vigenteHasta,
     input_original: plan.input,
@@ -355,6 +380,7 @@ export async function editarRecurrencia(id: string, cambio: CambioDeRecurrencia)
     metodo: Recurrencia['metodo']
     notas: string | null
     frecuencia: Recurrencia['frecuencia']
+    repeticion: Repeticion
     vigenteHasta: string | null
   }
 
@@ -374,6 +400,10 @@ export async function editarRecurrencia(id: string, cambio: CambioDeRecurrencia)
     metodo: siguiente.metodo,
     notas: siguiente.notas,
     frecuencia: siguiente.frecuencia,
+    dia_de_la_semana: siguiente.repeticion.diaDeLaSemana,
+    semana_del_mes: siguiente.repeticion.semanaDelMes,
+    dia_del_mes: siguiente.repeticion.diaDelMes,
+    mes_del_anio: siguiente.repeticion.mesDelAnio,
     vigente_desde: desde,
     vigente_hasta: siguiente.vigenteHasta,
     plan_anterior_id: enElLugar ? (previo.plan_anterior_id ?? null) : previo.id,
@@ -393,4 +423,96 @@ export async function editarRecurrencia(id: string, cambio: CambioDeRecurrencia)
   }
 
   return { ok: true as const, errores: [] as [], datos: nuevo }
+}
+
+/**
+ * El plan de un movimiento marcado como recurrente, anclado en su fecha, y la
+ * decisión que deja esa primera ocurrencia confirmada.
+ *
+ * Las dos cosas juntas, como la función de Postgres: con el plan creado y la
+ * decisión sin escribir, el movimiento que la persona acaba de registrar
+ * volvería como propuesta.
+ */
+function planDelMovimiento(
+  movimiento: Movimiento,
+  recurrencia: RecurrenciaDeMovimiento
+): Recurrencia {
+  const plan: Recurrencia = {
+    id: `rec-${Date.now()}`,
+    monto: movimiento.monto,
+    monto_formateado: movimiento.monto_formateado,
+    item: movimiento.item,
+    categoria: movimiento.categoria,
+    categoria_src: 'campo',
+    metodo: movimiento.metodo,
+    notas: movimiento.notas ?? null,
+    frecuencia: recurrencia.frecuencia,
+    // La regla sin elegir queda en null, que es "derivá del ancla": acá, la
+    // fecha del movimiento.
+    dia_de_la_semana: recurrencia.repeticion?.diaDeLaSemana ?? null,
+    semana_del_mes: recurrencia.repeticion?.semanaDelMes ?? null,
+    dia_del_mes: recurrencia.repeticion?.diaDelMes ?? null,
+    mes_del_anio: recurrencia.repeticion?.mesDelAnio ?? null,
+    vigente_desde: movimiento.fecha,
+    vigente_hasta: recurrencia.hasta ?? null,
+    input_original: null,
+    zona: 'America/Santiago',
+    hoy_resuelto: null,
+    plan_anterior_id: null,
+  }
+
+  RECURRENCIAS.unshift(plan)
+  DECISIONES.push({ recurrenciaId: plan.id, fecha: movimiento.fecha })
+
+  return plan
+}
+
+/** Marca como recurrente un movimiento que ya existe. */
+export async function atarRecurrencia(id: string, recurrencia: RecurrenciaDeMovimiento) {
+  await esperar(500)
+
+  const movimiento = MOVIMIENTOS.find((m) => String(m.id) === String(id))
+  if (!movimiento) throw new Error('Error simulado: ese movimiento no existe')
+  if (movimiento.recurrencia_id) {
+    // El mismo 409 que da el unique de la base: dos toques seguidos no crean
+    // dos planes para el mismo movimiento.
+    throw new Error('Ese movimiento ya tiene una recurrencia')
+  }
+
+  const plan = planDelMovimiento(movimiento, recurrencia)
+  movimiento.recurrencia_id = plan.id
+
+  return { ok: true as const, errores: [] as [], datos: plan }
+}
+
+/** Un plan por id, y el que sigue proponiendo de su cadena. */
+export async function fetchRecurrencia(id: string) {
+  await esperar(300)
+
+  const plan = RECURRENCIAS.find((r) => r.id === id)
+  if (!plan) throw new Error('Error simulado: esa recurrencia no existe')
+
+  return {
+    ok: true as const,
+    errores: [] as [],
+    datos: plan,
+    vivo: planVivoDeLaCadena(RECURRENCIAS, id) ?? plan,
+  }
+}
+
+/** Termina un plan: deja de proponer desde hoy, sin borrar nada. */
+export async function terminarRecurrencia(id: string) {
+  await esperar(500)
+
+  const vivo = planVivoDeLaCadena(RECURRENCIAS, id)
+  if (!vivo) throw new Error('Error simulado: esa recurrencia no existe')
+
+  const indice = RECURRENCIAS.findIndex((r) => r.id === vivo.id)
+  const ayer = aIsoCivil(sumarDias(hoyCivil(), -1))
+  const corte = ayer < vivo.vigente_desde ? vivo.vigente_desde : ayer
+
+  const terminado = { ...vivo, vigente_hasta: corte }
+  RECURRENCIAS[indice] = terminado
+
+  return { ok: true as const, errores: [] as [], datos: terminado }
 }

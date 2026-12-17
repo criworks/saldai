@@ -1,4 +1,5 @@
 const { createSupabaseClient } = require('../supabase')
+const { columnasDeLaRepeticion, parametrosDeLaRepeticion } = require('./columnas')
 
 /**
  * Las consultas de los planes de recurrencia y de las decisiones ya tomadas,
@@ -51,6 +52,7 @@ function repositorioDeRecurrencias(token) {
           metodo: plan.metodo,
           notas: plan.notas,
           frecuencia: plan.frecuencia,
+          ...columnasDeLaRepeticion(plan.repeticion),
           vigente_desde: plan.vigenteDesde,
           vigente_hasta: plan.vigenteHasta,
           input_original: plan.inputOriginal,
@@ -150,6 +152,24 @@ function repositorioDeRecurrencias(token) {
     },
 
     /**
+     * Termina un plan: escribe hasta cuándo propuso.
+     *
+     * No es un DELETE, y la tabla no tiene política de DELETE a propósito: los
+     * movimientos ya confirmados cuelgan del plan que los propuso, así que
+     * borrar la fila sería borrar de dónde salieron. Terminar es dejar escrito
+     * el último día en que propuso.
+     */
+    terminar(id, { userId, vigenteHasta }) {
+      return supabase
+        .from('recurrencias')
+        .update({ vigente_hasta: vigenteHasta, actualizado_en: new Date().toISOString() })
+        .eq('id', id)
+        .eq('user_id', userId)
+        .select()
+        .single()
+    },
+
+    /**
      * "Editar de aquí en adelante": cierra el plan el día anterior y crea el
      * que sigue, apuntando al cerrado. También en una función de Postgres,
      * porque son dos escrituras: con el plan viejo cerrado y el nuevo sin
@@ -167,6 +187,7 @@ function repositorioDeRecurrencias(token) {
         p_metodo: plan.metodo,
         p_notas: plan.notas,
         p_frecuencia: plan.frecuencia,
+        ...parametrosDeLaRepeticion(plan.repeticion),
         p_vigente_hasta: plan.vigenteHasta,
       })
     },

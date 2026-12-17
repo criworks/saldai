@@ -54,7 +54,10 @@ app/                        # Rutas (Expo Router)
   (tabs)/mes-contable.tsx
   (tabs)/categorias.tsx
   (tabs)/configuraciones.tsx
-  (tabs)/recurrencias.tsx   # Crear y editar planes de recurrencia
+  (tabs)/capacidades.tsx    # General > Capacidades: los switches de las funciones
+  (tabs)/recurrencias.tsx   # La lista de planes de recurrencia (se entra desde Capacidades)
+  (tabs)/recurrencia.tsx    # Un plan, con la forma de un movimiento
+  (tabs)/movimiento.tsx     # Un movimiento: por confirmar o registrado
   (tabs)/cuenta.tsx
   playground.tsx            # Pruebas de UI (solo en dev con mocks)
 features/movimientos/            # Estado, componentes y llamadas de movimientos
@@ -75,6 +78,25 @@ los archivos internos de una feature.
 En `components/ui/` van solo los primitivos sin dominio (`Alert`, `Input`,
 `BotonLimpiar`, `MenuItem`, `button`, `text`…). Un componente que lee un
 contexto de movimientos pertenece a `features/movimientos/componentes/`.
+
+Dentro de `features/movimientos/` hay tres archivos que son del dominio y no de
+una pantalla, y están ahí porque antes estaban copiados en cada una:
+
+- `fechas.ts` — pasar entre `AAAA-MM-DD` y `Date` (`new Date('2026-03-05')` se
+  lee en UTC y en Chile corre el día para atrás), el "Hoy"/"Ayer" que usan el
+  chip de la captura y los encabezados del listado, y el fin de un mes.
+- `agrupacion.ts` — `agruparPorDia`, que agrupa por fecha lo que cae en un día.
+  Es genérico porque bajo un encabezado caen dos cosas: un movimiento y una
+  propuesta por confirmar.
+- `accionesDeLaBarra.ts` — los dos botones de la barra de abajo. La barra la
+  dibuja el footer de la app, que sabe en qué ruta está, y el tap llega a la
+  pantalla como un evento de `DeviceEventEmitter`. Una pantalla los toma con
+  `useAccionesDeLaBarra(guardar, descartar)`, que **se suscribe solo mientras la
+  pantalla está en foco** (`useFocusEffect`) y lee los handlers de un ref. Las
+  dos cosas importan: `movimiento` y `recurrencia` son rutas de las tabs y
+  quedan montadas, así que sin el foco un tap llega también a la otra —y el
+  tacho terminaba un plan que nadie estaba mirando—; y sin el ref el check
+  guardaría el borrador del primer render.
 
 Los tests viven en `__tests__/` al lado de lo que prueban.
 
@@ -117,9 +139,22 @@ abril. Omitir no crea movimiento, así que no toca la caché de movimientos. Cre
 editar un plan invalida también las propuestas: un plan nuevo propone desde su
 fecha ancla, que puede ser pasada.
 
+La ventana de las propuestas la decide `usePropuestas()` y no cada pantalla, con
+`ventanaDePropuestas(mes, anio)`: llega al fin del mes que se está mirando y
+nunca antes de hoy. Va en la llave de caché, y es lo que deja que el listado del
+mes y la vista de una propuesta lean la **misma** consulta — con una ventana por
+pantalla quedarían en llaves distintas, y abrir una propuesta de fin de mes
+desde la lista caería en una caché que no la tiene.
+
 Lo que viaja en el `PATCH` es **solo lo que cambió** (`cambioPendiente`, en
 `features/movimientos/edicion.ts`): la API marca como editados a mano los campos que
 recibe, y esa marca decide si un reclasificar masivo puede tocar la fila.
+
+**Confirmar una propuesta pasa por esas mismas funciones**, pasándoles
+`propuesta.movimiento` —el movimiento que crearía confirmarla sin tocar nada—
+como sujeto: confirmar es corregir un movimiento, y la regla de qué viaja es la
+misma. La feature de recurrencias tenía su propia copia y era una regla que se
+iba a separar de a un arreglo.
 
 ---
 
@@ -189,19 +224,33 @@ client de un dispositivo y para los APK de `preview`.
 
 ## Flags de producto
 
-Las dos funciones conmutables —categorías y métodos de pago— salen de las
-**preferencias del perfil**, que trae `usePreferencias()` de `features/perfil`:
-`categoriasVisibles` y `metodosVisibles` ya vienen resueltos, porque una función
-se ve cuando el perfil **puede** (`habilitado`, lo decide el plan) y el usuario
-**quiere** (`activo`, lo decide él en configuraciones). Esa cuenta se hace una
-vez en el hook y no en cada pantalla, que es como terminarían difiriendo.
+Las tres funciones conmutables —categorías, métodos de pago y recurrencias—
+salen de las **preferencias del perfil**, que trae `usePreferencias()` de
+`features/perfil`: `categoriasVisibles`, `metodosVisibles` y
+`recurrenciasVisibles` ya vienen resueltos, porque una función se ve cuando el
+perfil **puede** (`habilitado`, lo decide el plan) y el usuario **quiere**
+(`activo`, lo decide él en Configuraciones → General → Capacidades). Esa cuenta
+se hace una vez en el hook y no en cada pantalla, que es como terminarían
+difiriendo.
+
+Los defaults del hook se aplican **flag por flag** y no reemplazando el objeto
+entero: una API más vieja que la app responde sin el flag que se agregó
+después, y leer `datos.recurrencias.habilitado` sobre un `undefined` rompe la
+pantalla. Pasa de verdad, porque la app se actualiza por la store y la API por
+un deploy, y no en ese orden.
 
 Antes eran `CATEGORIAS_VISIBLES` y `METODOS_VISIBLES`, constantes de
 `lib/funciones.ts`: de compilación e iguales para todos, así que prender una
 función pedía publicar una versión nueva en las stores. Ese archivo ya no existe.
 
-El default sigue siendo apagado, y por dentro todo sigue funcionando: la API
-guarda la categoría igual. **No prenderlas de paso.**
+El default de categorías y métodos sigue siendo apagado, y por dentro todo
+sigue funcionando: la API guarda la categoría igual. **No prenderlas de paso.**
+
+**Recurrencias es la excepción y nace en `activo: true`**: la función ya estaba
+en uso cuando se le agregó el flag, así que un default apagado se la habría
+apagado a quien ya tenía planes creados. Lo que apaga es el bloque de
+propuestas por confirmar de `app/(tabs)/index.tsx`, que es lo único que la
+función le pide a la persona.
 
 ---
 
@@ -230,6 +279,19 @@ guarda la categoría igual. **No prenderlas de paso.**
 - `SafeAreaView` de `react-native-safe-area-context`.
 - `<FlatList>` para listas largas, no `<ScrollView>` con `map`.
 - Clases con nombre semántico, no valores sueltos.
+
+---
+
+## Patrones del diseño
+
+**Una lista de switches que además navega** (hoy, Capacidades): el switch
+prende la capacidad y **todo el resto del container entra a configurarla**, con
+el **chevron pegado al título** y no al final de la fila. Al final quedaría al
+lado del switch y los dos controles se leerían como uno solo: parecería que el
+chevron es del switch, o que tocar ahí lo conmuta. Lo hace `MenuItem`, que
+decide dónde va el chevron según si la fila lleva switch, así que una fila nueva
+no tiene que acordarse. Una fila que no lleva a ninguna parte va con
+`hideChevron`: el chevron es lo único que dice que se puede entrar.
 
 ---
 

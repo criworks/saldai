@@ -4,12 +4,15 @@ const assert = require('node:assert')
 const {
   FRECUENCIAS,
   ocurrenciasDelPlan,
+  proximaOcurrencia,
   esOcurrenciaDelPlan,
   propuestasPendientes,
   movimientoDeLaPropuesta,
   validarPlanDeRecurrencia,
+  validarRecurrenciaDeMovimiento,
   validarCambioDePlan,
   planVigente,
+  planVivoDeLaCadena,
   MAXIMO_DE_OCURRENCIAS,
 } = require('../recurrencias')
 
@@ -249,4 +252,101 @@ test('planVigente mira la fecha de término', () => {
   assert.strictEqual(planVigente(plan(), '2030-01-01'), true)
   assert.strictEqual(planVigente(plan({ vigente_hasta: '2026-02-28' }), '2026-03-01'), false)
   assert.strictEqual(planVigente(plan({ vigente_hasta: '2026-02-28' }), '2026-02-28'), true)
+})
+
+// ── La recurrencia que se configura desde un movimiento ─────────────────────
+
+test('la recurrencia de un movimiento pide una frecuencia conocida', () => {
+  assert.strictEqual(validarRecurrenciaDeMovimiento({ frecuencia: 'mensual' }).ok, true)
+  assert.strictEqual(validarRecurrenciaDeMovimiento({ frecuencia: 'quincenal' }).ok, false)
+  assert.strictEqual(validarRecurrenciaDeMovimiento({}).ok, false)
+  assert.strictEqual(validarRecurrenciaDeMovimiento(null).ok, false)
+})
+
+test('"hasta" es opcional y no puede quedar antes del movimiento', () => {
+  const sinFin = validarRecurrenciaDeMovimiento({ frecuencia: 'mensual' })
+  assert.strictEqual(sinFin.recurrencia.vigenteHasta, null)
+
+  const conFin = validarRecurrenciaDeMovimiento(
+    { frecuencia: 'mensual', hasta: '2027-03-01' },
+    { desde: '2026-08-10' }
+  )
+  assert.strictEqual(conFin.recurrencia.vigenteHasta, '2027-03-01')
+
+  const alReves = validarRecurrenciaDeMovimiento(
+    { frecuencia: 'mensual', hasta: '2026-01-01' },
+    { desde: '2026-08-10' }
+  )
+  assert.strictEqual(alReves.ok, false)
+})
+
+test('atar un plan a un movimiento viejo deja los meses intermedios por confirmar', () => {
+  // La decisión de producto, escrita como test: el movimiento que ancla el
+  // plan no se vuelve a proponer —queda confirmado— y los meses entre esa
+  // fecha y hoy sí, uno por uno. El usuario los decide mirando si ya los tenía
+  // cargados a mano; la app no cuadra sola.
+  const plan = {
+    id: 'plan-1',
+    frecuencia: 'mensual',
+    vigente_desde: '2026-08-10',
+    vigente_hasta: null,
+  }
+
+  const decisiones = [{ recurrenciaId: 'plan-1', fecha: '2026-08-10' }]
+  const pendientes = propuestasPendientes([plan], decisiones, { hasta: '2026-11-18' })
+
+  assert.deepStrictEqual(
+    pendientes.map((p) => p.fecha),
+    ['2026-09-10', '2026-10-10', '2026-11-10']
+  )
+})
+
+test('el plan vivo de una cadena es el último, no el que anotó el movimiento', () => {
+  // Un movimiento de agosto guarda la versión del plan que lo propuso; en
+  // septiembre el usuario editó "de aquí en adelante" y esa versión quedó
+  // cerrada. Actuar sobre la recurrencia desde ese movimiento tiene que llegar
+  // a la que sigue proponiendo, o se cierra una ya cerrada y el plan sigue vivo.
+  const planes = [
+    { id: 'v1', plan_anterior_id: null, vigente_hasta: '2026-08-31' },
+    { id: 'v2', plan_anterior_id: 'v1', vigente_hasta: '2026-10-31' },
+    { id: 'v3', plan_anterior_id: 'v2', vigente_hasta: null },
+  ]
+
+  assert.strictEqual(planVivoDeLaCadena(planes, 'v1').id, 'v3')
+  assert.strictEqual(planVivoDeLaCadena(planes, 'v3').id, 'v3')
+  assert.strictEqual(planVivoDeLaCadena(planes, 'no-existe'), null)
+})
+
+test('una cadena con un ciclo no cuelga el pedido', () => {
+  const planes = [
+    { id: 'a', plan_anterior_id: 'b' },
+    { id: 'b', plan_anterior_id: 'a' },
+  ]
+
+  assert.ok(['a', 'b'].includes(planVivoDeLaCadena(planes, 'a').id))
+})
+
+
+test('la próxima ocurrencia conserva el día del plan', () => {
+  // Es el `desde` de un "editar de aquí en adelante": el `desde` pasa a ser el
+  // ancla del plan que sigue, así que con "hoy" el arriendo del 5 se mudaría al
+  // día en que alguien editó el monto.
+  const mensual = plan({ frecuencia: 'mensual', vigente_desde: '2026-01-05' })
+
+  assert.strictEqual(proximaOcurrencia(mensual, { desde: '2026-03-19' }), '2026-04-05')
+  // El día exacto cuenta como próxima: ese día el plan propone.
+  assert.strictEqual(proximaOcurrencia(mensual, { desde: '2026-03-05' }), '2026-03-05')
+  // Antes del ancla, la próxima es el ancla.
+  assert.strictEqual(proximaOcurrencia(mensual, { desde: '2025-12-01' }), '2026-01-05')
+})
+
+test('un plan terminado no tiene próxima ocurrencia', () => {
+  const terminado = plan({
+    frecuencia: 'mensual',
+    vigente_desde: '2026-01-05',
+    vigente_hasta: '2026-03-31',
+  })
+
+  assert.strictEqual(proximaOcurrencia(terminado, { desde: '2026-04-01' }), null)
+  assert.strictEqual(proximaOcurrencia(terminado, { desde: '2026-03-01' }), '2026-03-05')
 })

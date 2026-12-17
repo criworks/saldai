@@ -49,6 +49,83 @@ https://claude.ai/artifact/6H1LTgBbkuVTwSTDFuUR5G
 
 ---
 
+## Una pantalla de las tabs no se desmonta al volver atrás
+
+PR de las propuestas en el día que les toca · noviembre 2026
+
+- **Síntoma**: "me queda un movimiento pendiente que no me deja guardar ni
+  eliminar, con el alert «el parámetro id tiene que ser el uuid de un
+  movimiento»; y cuando abro cualquier otro movimiento la app me muestra uno que
+  estuve creando o editando antes".
+- **Causa**: las dos cosas eran lo mismo. `app/(tabs)/movimiento.tsx` y
+  `recurrencia.tsx` son pantallas del navegador de tabs, y ese navegador **las
+  deja montadas**: `router.back()` las saca de pantalla pero no las destruye, así
+  que el `push` siguiente entra al mismo componente con su `useState` intacto. El
+  borrador se armaba con un efecto que se cortaba solo con `if (borrador) return`
+  —pensado para que un refetch no pisara lo que la persona escribe—, y esa guarda
+  no distingue "ya lo armé para este movimiento" de "ya lo armé para otro". El
+  alert salía de ahí: con una propuesta en los parámetros y un movimiento viejo
+  en el estado, guardar mandaba un `PATCH /movimientos/undefined`.
+- **Por qué no se notaba**: nada de esto se ve en un render aislado. Los tests
+  montaban la pantalla una vez por caso, que es justo lo que la app no hace, y
+  cada uno pasaba. En el teléfono aparece recién en la **segunda** entrada, y el
+  síntoma que se ve primero —un alert sobre un uuid— apunta a la API y no a la
+  pantalla.
+- **Arreglo**: el borrador se ata a la identidad que viene en los parámetros
+  (`id`, o el plan y la fecha de la propuesta). Si la llave cargada no es la de
+  los parámetros, se rearma y se limpian el error y el modal; y mientras no
+  coincidan la pantalla no dibuja el formulario, para no mostrar un frame del
+  sujeto anterior. Los tests nuevos hacen `rerender` con parámetros distintos sin
+  desmontar, que es la forma de reproducir esto en Jest.
+- **Y una segunda cara, del mismo origen**: una pantalla montada **sigue
+  escuchando**. Las dos rutas se suscriben a los dos botones de la barra de
+  abajo (`DeviceEventEmitter`, porque la barra la dibuja el footer de la app), y
+  un `DeviceEventEmitter` no sabe de foco: un tap en el tacho de la vista del
+  movimiento lo recibía también la vista del plan abierta un rato antes, que
+  levantaba su propio "Eliminar la recurrencia" encima. Confirmando ahí se
+  terminaba un plan que nadie estaba mirando, y el plan dejaba de proponer y
+  desaparecía de la lista sin que nada lo explicara: el síntoma aparecía lejos
+  del tap, en otro mes y en otra pantalla. La suscripción ahora va con
+  `useFocusEffect` y los handlers se leen de un ref.
+- **Regla**: en una ruta de las tabs, **el estado no nace en el mount**: nace con
+  la identidad que la ruta recibe. Cualquier `useState` inicializado desde los
+  parámetros o cualquier efecto con guarda de "una sola vez" tiene que llevar esa
+  identidad adentro. Y **nada de lo que la pantalla deja escuchando es neutro**:
+  una suscripción global —un `DeviceEventEmitter`, un listener de teclado— va
+  atada al foco, o la pantalla actúa desde atrás. Un caso que depende de entrar
+  dos veces se prueba con dos `rerender`, no con dos `render`; uno que depende
+  del foco, con el foco apagado.
+
+---
+
+## El `desde` de "editar de aquí en adelante" también es el ancla del plan que sigue
+
+PR de la vista de recurrencias · noviembre 2026
+
+- **Síntoma**: ninguno todavía, y ahí está el problema. Corregirle el monto al
+  plan del arriendo un día 19 lo dejaba proponiendo los 19 en vez de los 5, sin
+  que nada lo dijera: el plan seguía existiendo, con el monto nuevo, y la
+  siguiente propuesta aparecía en la fecha equivocada un mes después.
+- **Causa**: el `desde` de un cambio no es solo "desde cuándo vale". La función
+  `editar_recurrencia_desde` cierra el plan el día anterior y crea el sucesor con
+  `vigente_desde = desde`, y `vigente_desde` es el ancla de la que sale el día del
+  mes de **todas** las ocurrencias. El editor viejo ofrecía ese campo con hoy
+  como default, así que guardar sin tocar la fecha re-anclaba el plan.
+- **Por qué no se notaba**: es un cambio válido en todos los niveles. La
+  validación lo acepta —es exactamente lo que pidió el cuerpo—, la base lo
+  escribe, la respuesta trae el plan nuevo y la pantalla muestra lo que se
+  guardó. El síntoma aparece recién en la siguiente ocurrencia, en otra pantalla
+  y semanas después, cuando ya nadie lo asocia con haber corregido un monto.
+- **Arreglo**: `proximaOcurrencia()` en `@saldai/core`, y la vista del plan manda
+  esa fecha como `desde` en vez de hoy. La fecha sigue siendo editable, para
+  cuando se quiera mover el día a propósito.
+- **Regla**: cuando un campo de un pedido hace dos cosas, el default no puede
+  elegirse mirando solo una. Y en este modelo, cualquier fecha que termine en
+  `vigente_desde` es una decisión sobre el calendario del usuario, no sobre
+  cuándo empieza a valer un cambio.
+
+---
+
 ## Lo único que leía la vista de compatibilidad era el keep-alive, y no está en el repo
 
 - **Síntoma**: ninguno todavía. Se iba a borrar la vista `public.gastos` del

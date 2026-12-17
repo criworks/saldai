@@ -11,13 +11,29 @@ export { FilterProvider, useFilter } from './FilterContext'
 export { useMovimientoMutation } from './useMovimientoMutation'
 export { consultaDelMes } from './consultaDelMes'
 export { crearMovimiento, fetchMovimientosAnuales, fetchMovimientosPorMes } from './api'
-export { borradorDe, cambioPendiente, hayAlgoQueGuardar } from './edicion'
-export type { BorradorDeMovimiento } from './edicion'
+export { borradorDe, cambioPendiente, hayAlgoQueGuardar, montoEItemValidos } from './edicion'
+export type { BorradorDeMovimiento, SujetoDelBorrador } from './edicion'
 export { useMovimiento } from './useMovimiento'
+export {
+  diaDesdeIso,
+  esIsoDeDia,
+  finDelMes,
+  isoDelDia,
+  nombreRelativoDelDia,
+  tituloDelDia,
+} from './fechas'
+export { agruparPorDia } from './agrupacion'
+export {
+  ACCION_DESCARTAR,
+  ACCION_GUARDAR,
+  useAccionesDeLaBarra,
+} from './accionesDeLaBarra'
+export type { ConFecha, SeccionDeDia } from './agrupacion'
 export { editarMovimiento, eliminarMovimiento } from './api'
 export { CampoDeCategoria } from './componentes/CampoDeCategoria'
-export { EditorDeMovimiento } from './componentes/EditorDeMovimiento'
 export { CategorySelector } from './componentes/CategorySelector'
+export { FormularioDeMovimiento } from './componentes/FormularioDeMovimiento'
+export type { ValoresDelMovimiento } from './componentes/FormularioDeMovimiento'
 export { EncabezadoDelMes } from './componentes/EncabezadoDelMes'
 export { ExpenseItem } from './componentes/ExpenseItem'
 export { GradientFooter } from './componentes/GradientFooter'

@@ -122,18 +122,52 @@ confirmar es lo que **crea** el movimiento. Las propuestas **no se guardan**:
 una pendiente es la ausencia de una fila en `public.ocurrencias_recurrentes`,
 que es donde van las decisiones ya tomadas (`confirmada` u `omitida`). Las
 fechas se derivan del plan en `packages/core/recurrencias.js`, y por eso no hay
-ningún proceso que corra solo. Confirmar y editar-de-aquí-en-adelante pasan por
+ningún proceso que corra solo. `GET /recurrencias/propuestas` acepta `hasta`
+(ISO) para decir hasta dónde proponer, porque la app las muestra en el día que
+les toca dentro del mes que se está mirando; **solo estira la ventana hacia
+adelante**, con un tope de 400 días: un valor anterior a hoy se ignora, porque
+lo atrasado se debe igual y es lo que el usuario se está olvidando. Confirmar y editar-de-aquí-en-adelante pasan por
 dos funciones de Postgres (`confirmar_ocurrencia_recurrente`,
 `editar_recurrencia_desde`) porque cada una escribe dos tablas y a medias
 dejan, respectivamente, un movimiento duplicable y un perfil sin recurrencia.
 `recurrencias` no tiene política de DELETE: terminar un plan es escribir
 `vigente_hasta`.
 
+**Qué día del período propone un plan** lo dice su regla de repetición, cuatro
+columnas nullable: `dia_de_la_semana` (0 domingo a 6 sábado, como `getUTCDay()`
+y como el parser), `semana_del_mes` (1 a 4, o `-1` para la última, nunca 5),
+`dia_del_mes` y `mes_del_anio`. **En `null` significan "derivá del ancla"**, que
+es lo que el cálculo hacía cuando la regla no existía, así que un plan viejo
+propone lo mismo que siempre. **El ancla pasó de ser la única fuente de la regla
+a ser su default: la regla gana, y `vigente_desde` solo dice desde cuándo.** La
+ocurrencia 0 sigue siendo el ancla tal cual, cumpla la regla o no, porque un
+plan atado a un movimiento cierra esa fecha como primera ocurrencia confirmada
+(`fecha_prevista = vigente_desde`) y una regla que la moviera dejaría esa
+decisión apuntando a una fecha que el plan no propone. Dos checks la cuidan: uno
+de rangos y otro de coherencia por frecuencia —un plan semanal solo lleva día de
+la semana, y en mensual y anual las dos formas del día son excluyentes—, porque
+una regla incoherente no falla al escribirse sino meses después, al derivar las
+fechas. **Agregarle un parámetro a una función de Postgres la sobrecarga en vez
+de reemplazarla**, y PostgREST elige según los nombres de los argumentos que le
+manden. De ahí dos cosas: la API manda **siempre** los cuatro parámetros de la
+regla, con `null` cuando no hay (`api/src/recurrencias/columnas.js`), porque
+mandarlos solo a veces dejaría un `PATCH` cayendo en la función vieja, guardando
+el plan sin regla y respondiendo 200; y las dos versiones de
+`editar_recurrencia_desde`, `atar_recurrencia_a_movimiento` y
+`crear_movimiento_con_recurrencia` **conviven**, porque la migración la aplica
+una persona y el deploy sale al mergear a `main`, así que borrar la firma vieja
+rompe el hueco entre los dos momentos. Son temporales: se borran en una
+migración posterior al release que lleve la regla a producción.
+
 Las preferencias del perfil (`public.preferencias`) llevan **dos campos por
 flag**: `habilitado` es el entitlement, que decide el plan, y `activo` la
 preferencia, que decide el usuario. El `PATCH` solo acepta `activo` y `zona`.
 Hasta el primer guardado no hay fila y el `GET` devuelve los defaults, que están
-en `api/src/perfil/preferencias.js` y en el schema.
+en `api/src/perfil/preferencias.js` y en el schema. Los flags son tres:
+`categorias`, `metodos` y `recurrencias`. Los dos primeros nacen en
+`activo: false` porque la v1 sale sin ellos; **`recurrencias` nace en `true`**,
+porque la función ya estaba en uso cuando se le agregó el flag y un default
+apagado se la habría apagado a quien ya tenía planes creados.
 
 `PATCH /movimientos/:id` es la **edición a mano**, y ahí **no corre el parser**: el
 usuario corrige campos sueltos, no escribe una línea. `input_original`, `zona` y

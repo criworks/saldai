@@ -209,6 +209,29 @@ export type Frecuencia = 'semanal' | 'mensual' | 'anual'
 
 export declare const FRECUENCIAS: readonly Frecuencia[]
 export declare const CAMPOS_DEL_PLAN: readonly string[]
+export declare const CAMPOS_DE_LA_REPETICION: readonly (keyof Repeticion)[]
+/** La regla vacía: "derivá todo del ancla". */
+export declare const SIN_REPETICION: Repeticion
+
+/** 0 domingo a 6 sábado, como `getUTCDay()`. */
+export type DiaDeLaSemana = 0 | 1 | 2 | 3 | 4 | 5 | 6
+/** 1 a 4, o -1 para la última. Sin 5: no existe en todos los meses. */
+export type SemanaDelMes = 1 | 2 | 3 | 4 | -1
+
+/**
+ * Qué día del período propone el plan. El ancla es el **default** de cada
+ * campo, no la única fuente: en `null`, ese campo sale del ancla.
+ *
+ * En un plan mensual o anual las dos formas del día son excluyentes: o
+ * `diaDelMes`, o `diaDeLaSemana` con `semanaDelMes`. `mesDelAnio` solo vale en
+ * uno anual, y en uno semanal solo vale `diaDeLaSemana`.
+ */
+export interface Repeticion {
+  diaDeLaSemana: DiaDeLaSemana | null
+  semanaDelMes: SemanaDelMes | null
+  diaDelMes: number | null
+  mesDelAnio: number | null
+}
 /** Tope de fechas que se derivan de un plan en una sola pasada. */
 export declare const MAXIMO_DE_OCURRENCIAS: number
 
@@ -228,6 +251,18 @@ export interface Recurrencia {
   metodo: Metodo | null
   notas: string | null
   frecuencia: Frecuencia
+  /**
+   * La regla de repetición. Cada campo en `null` es "derivá del ancla", que es
+   * lo que hacían todos los planes antes de que la regla existiera.
+   *
+   * Opcionales porque una API más vieja que la app responde sin las columnas
+   * —la app se actualiza por la store y la API por un deploy, y no en ese
+   * orden—, y el core las lee con `??` justamente para eso.
+   */
+  dia_de_la_semana?: DiaDeLaSemana | null
+  semana_del_mes?: SemanaDelMes | null
+  dia_del_mes?: number | null
+  mes_del_anio?: number | null
   /** La primera ocurrencia y el ancla de las siguientes. */
   vigente_desde: FechaISO
   /** Último día en que propone, inclusive. `null` = sin fin. */
@@ -271,6 +306,17 @@ export declare function ocurrenciasDelPlan(
 /** La ocurrencia número `n` del plan, contando la primera como 0. */
 export declare function ocurrenciaNumero(plan: Recurrencia, n: number): Date | null
 
+/**
+ * La primera fecha que el plan propone a partir de `desde`, inclusive, o `null`
+ * si ya no propone ninguna. Es el `desde` que conserva el día en un
+ * "editar de aquí en adelante": con "hoy", el plan se re-ancla en el día en que
+ * se editó.
+ */
+export declare function proximaOcurrencia(
+  plan: Recurrencia,
+  opciones: { desde: FechaISO }
+): FechaISO | null
+
 /** `true` si esa fecha es una de las que el plan propone. */
 export declare function esOcurrenciaDelPlan(plan: Recurrencia, fecha: unknown): boolean
 
@@ -294,6 +340,24 @@ export declare function movimientoDeLaPropuesta(
 
 export declare function validarFrecuencia(frecuencia: unknown): boolean
 
+/**
+ * El plan vivo de una cadena de planes, empezando por `id`: el último
+ * "editar de aquí en adelante". `null` si ese id no está en la lista.
+ */
+export declare function planVivoDeLaCadena(
+  planes: Recurrencia[],
+  id: string
+): Recurrencia | null
+
+/** Valida la regla de repetición contra la frecuencia del plan. */
+export declare function validarRepeticion(
+  entrada: unknown,
+  frecuencia: string
+): { ok: boolean; errores: string[]; repeticion: Repeticion | null }
+
+/** La regla de un plan guardado, con los nombres del dominio. */
+export declare function repeticionDelPlan(plan: Recurrencia | null): Repeticion
+
 /** `true` si el plan sigue proponiendo fechas al día `hoy`. */
 export declare function planVigente(plan: Recurrencia, hoy: FechaISO): boolean
 
@@ -302,6 +366,8 @@ export interface NuevaRecurrencia {
   /** La línea, igual que la de un movimiento. Su fecha es el ancla. */
   input: string
   frecuencia: Frecuencia
+  /** Sin esto, la regla sale entera del ancla. */
+  repeticion?: Partial<Repeticion> | null
   /** Ancla explícita, si el plan no empieza el día que dice la línea. */
   desde?: FechaISO
   /** Último día en que propone. Sin esto, el plan no termina. */
@@ -335,6 +401,8 @@ export interface CambioDeRecurrencia {
   metodo?: Metodo
   notas?: string | null
   frecuencia?: Frecuencia
+  /** `null` vuelve la regla a "derivá del ancla". */
+  repeticion?: Partial<Repeticion> | null
   hasta?: FechaISO | null
 }
 
@@ -397,6 +465,12 @@ export interface Movimiento {
    */
   campos_editados?: CampoEditable[]
   /**
+   * El plan de recurrencia del que nace el movimiento, si nace de uno. `null`
+   * en uno escrito a mano. Lo resuelve la vista `movimientos_con_recurrencia`,
+   * así que viaja en la lectura del mes y no en la respuesta de un alta.
+   */
+  recurrencia_id?: string | null
+  /**
    * La cuenta del perfil a la que pertenece el movimiento. La llena la base
    * (trigger `movimientos_asignar_cuenta`), así que la app no la manda al crear.
    * Todavía no hay pantalla de cuentas: viaja porque la API devuelve la fila
@@ -430,6 +504,22 @@ export interface MovimientosDelMes {
 export interface MovimientoCreado {
   ok: true
   datos: MovimientoParseado & { id: string | number }
+  /** El plan que se creó junto al movimiento, si el alta pidió recurrencia. */
+  recurrenciaId?: string
+}
+
+/**
+ * Lo que la app manda para que un movimiento sea recurrente: en el cuerpo del
+ * alta (`POST /movimientos`, campo `recurrencia`) o en
+ * `POST /movimientos/:id/recurrencia`, que es la misma cosa sobre un movimiento
+ * que ya existe.
+ */
+export interface RecurrenciaDeMovimiento {
+  frecuencia: Frecuencia
+  /** Sin esto, la regla sale entera de la fecha del movimiento. */
+  repeticion?: Partial<Repeticion> | null
+  /** Último día en que el plan propone. Omitido o `null` = sin fin. */
+  hasta?: FechaISO | null
 }
 
 /** `PATCH /movimientos/:id` y `DELETE /movimientos/:id` */
@@ -457,7 +547,24 @@ export interface PropuestasPendientes {
   datos: PropuestaPendiente[]
 }
 
-/** `POST /recurrencias` y `PATCH /recurrencias/:id` */
+/**
+ * `GET /recurrencias/:id`
+ *
+ * `datos` es el plan de ese id y `vivo` el que sigue proponiendo de su cadena:
+ * un movimiento guarda la versión del plan que lo propuso, que puede estar
+ * cerrada por un "editar de aquí en adelante" posterior.
+ */
+export interface RecurrenciaConCadena {
+  ok: true
+  errores: []
+  datos: Recurrencia
+  vivo: Recurrencia
+}
+
+/**
+ * `POST /recurrencias`, `PATCH /recurrencias/:id`,
+ * `POST /recurrencias/:id/terminar` y `POST /movimientos/:id/recurrencia`
+ */
 export interface RecurrenciaGuardada {
   ok: true
   errores: []
@@ -504,6 +611,7 @@ export interface Preferencias {
   datos: {
     categorias: FlagDePerfil
     metodos: FlagDePerfil
+    recurrencias: FlagDePerfil
     /** Zona IANA elegida. En `null`, se usa la del dispositivo. */
     zona: string | null
   }
@@ -516,6 +624,7 @@ export interface Preferencias {
 export interface CambioDePreferencias {
   categoriasActivo?: boolean
   metodosActivo?: boolean
+  recurrenciasActivo?: boolean
   zona?: string | null
 }
 

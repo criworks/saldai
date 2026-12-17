@@ -1,10 +1,12 @@
 const express = require('express')
 const {
   aIsoCivil,
+  desdeIsoCivil,
   esOcurrenciaDelPlan,
-  hoyCivil,
   movimientoDeLaPropuesta,
   planVigente,
+  planVivoDeLaCadena,
+  sumarDias,
   propuestasPendientes,
   validarCambioDeMovimiento,
   validarCambioDePlan,
@@ -14,11 +16,12 @@ const {
 const { requireAuth } = require('../middleware/auth.js')
 const { repositorioDeRecurrencias } = require('../recurrencias/repositorio')
 const {
+  hastaDelPedido,
+  hoyDelPedido,
   validarIdDeRecurrencia,
   validarPropuesta,
-  zonaDelPedido,
 } = require('../recurrencias/validacion')
-const { errorDeBase, errorDeEntrada, noEncontrado } = require('../respuestas')
+const { conflicto, errorDeBase, errorDeEntrada, noEncontrado } = require('../respuestas')
 
 /**
  * Las rutas de recurrencia con confirmación.
@@ -34,6 +37,61 @@ const { errorDeBase, errorDeEntrada, noEncontrado } = require('../respuestas')
  * le deben al usuario: con la zona equivocada, el día 1 a las 23:00 en Chile la
  * API todavía no propondría la cuota del mes.
  */
+/**
+ * El plan de un id y **el vivo de su cadena**.
+ *
+ * Las dos rutas que actúan sobre un plan existente lo necesitan igual, y por la
+ * misma razón: desde un movimiento de marzo llega la versión del plan que lo
+ * propuso, que puede estar cerrada por un "editar de aquí en adelante"
+ * posterior. Si una de las dos resolviera la cadena y la otra no, terminar una
+ * recurrencia desde un movimiento viejo cerraría una versión ya cerrada y el
+ * plan seguiría proponiendo.
+ *
+ * Devuelve el error de la base tal cual para que la ruta responda con su propio
+ * mensaje.
+ */
+async function planYSuCadena(repositorio, id, userId) {
+  const plan = await repositorio.buscar(id, { userId })
+  if (plan.error) return { error: plan.error, mensaje: 'Error al leer la recurrencia' }
+  if (!plan.data) return { noExiste: true }
+
+  const planes = await repositorio.listar({ userId })
+  if (planes.error) return { error: planes.error, mensaje: 'Error al leer las recurrencias' }
+
+  return { plan: plan.data, vivo: planVivoDeLaCadena(planes.data, id) ?? plan.data }
+}
+
+/**
+ * La propuesta que viene en el pedido, comprobada contra su plan.
+ *
+ * Confirmar y omitir reciben lo mismo —un plan y una fecha— y tienen que
+ * comprobar lo mismo: que la fecha sea de verdad una de las que ese plan
+ * propone. Sin eso, el cuerpo podría cerrar cualquier fecha y crear un
+ * movimiento con el monto del plan en un día que nunca se propuso, y escrita
+ * dos veces era una comprobación que una de las dos rutas podía perder.
+ */
+async function propuestaDelPedido(repositorio, cuerpo, userId) {
+  const propuesta = validarPropuesta(cuerpo)
+  if (!propuesta.ok) return { errores: propuesta.errores }
+
+  const plan = await repositorio.buscar(propuesta.valor.recurrenciaId, { userId })
+  if (plan.error) return { error: plan.error, mensaje: 'Error al leer la recurrencia' }
+  if (!plan.data) return { noExiste: true }
+
+  if (!esOcurrenciaDelPlan(plan.data, propuesta.valor.fecha)) {
+    return { errores: ['Esa fecha no es una ocurrencia de la recurrencia'] }
+  }
+
+  return { plan: plan.data, valor: propuesta.valor }
+}
+
+/** La respuesta de un pedido que no llegó a tener plan. */
+function noSePudoLeer(res, pedido) {
+  if (pedido.errores) return errorDeEntrada(res, pedido.errores)
+  if (pedido.noExiste) return noEncontrado(res, 'No existe esa recurrencia')
+  return errorDeBase(res, pedido.mensaje, pedido.error)
+}
+
 function rutasDeRecurrencias({ zona, limites }) {
   const router = express.Router()
 
@@ -50,8 +108,7 @@ function rutasDeRecurrencias({ zona, limites }) {
 
     if (error) return errorDeBase(res, 'Error al leer las recurrencias', error)
 
-    const { zona: zonaUsada, advertencias } = zonaDelPedido(req.query.zona, zona)
-    const hoy = aIsoCivil(hoyCivil(zonaUsada))
+    const { hoy, advertencias } = hoyDelPedido(req.query.zona, zona)
     const datos = req.query.todas === '1' ? data : data.filter((p) => planVigente(p, hoy))
 
     return res.status(200).json({ ok: true, errores: [], advertencias, datos })
@@ -87,16 +144,18 @@ function rutasDeRecurrencias({ zona, limites }) {
 
   // ── GET /recurrencias/propuestas ─────────────────────────────────────────
   //
-  // Hasta hoy y no más allá: la confirmación existe para registrar lo que ya
-  // ocurrió, y una pantalla llena de fechas futuras no le dice al usuario qué
-  // le falta hacer. La propuesta más vieja va primero, que es la que se está
-  // olvidando.
+  // Hasta hoy por defecto, y hasta donde diga `hasta` si el cliente lo manda:
+  // la app muestra cada propuesta en el día que le toca, dentro del mes que se
+  // está mirando, así que ese mes necesita también las que todavía no llegaron.
+  // Lo atrasado viene siempre —`hasta` solo estira la ventana— porque es lo que
+  // el usuario se está olvidando. La propuesta más vieja va primero, por lo
+  // mismo.
   //
   // Va antes de `/:id` para que `propuestas` no se lea como un id.
   router.get('/propuestas', limites.conSesion, requireAuth, async (req, res) => {
     const repositorio = repositorioDeRecurrencias(req.token)
-    const { zona: zonaUsada, advertencias } = zonaDelPedido(req.query.zona, zona)
-    const hoy = aIsoCivil(hoyCivil(zonaUsada))
+    const { hoy, advertencias } = hoyDelPedido(req.query.zona, zona)
+    const ventana = hastaDelPedido(req.query.hasta, hoy)
 
     const planes = await repositorio.listar({ userId: req.userId })
     if (planes.error) return errorDeBase(res, 'Error al leer las recurrencias', planes.error)
@@ -106,12 +165,14 @@ function rutasDeRecurrencias({ zona, limites }) {
       return errorDeBase(res, 'Error al leer las ocurrencias', decisiones.error)
     }
 
-    const propuestas = propuestasPendientes(planes.data, decisiones.data, { hasta: hoy })
+    const propuestas = propuestasPendientes(planes.data, decisiones.data, {
+      hasta: ventana.hasta,
+    })
 
     return res.status(200).json({
       ok: true,
       errores: [],
-      advertencias,
+      advertencias: [...advertencias, ...ventana.advertencias],
       cantidad: propuestas.length,
       datos: propuestas.map(({ recurrenciaId, fecha, plan }) => ({
         recurrenciaId,
@@ -133,21 +194,10 @@ function rutasDeRecurrencias({ zona, limites }) {
   // que de verdad difieren del plan quedan marcados en `campos_editados`, así
   // un reclasificar masivo no le pisa la corrección.
   router.post('/propuestas/confirmar', limites.conSesion, requireAuth, async (req, res) => {
-    const propuesta = validarPropuesta(req.body)
-    if (!propuesta.ok) return errorDeEntrada(res, propuesta.errores)
-
     const repositorio = repositorioDeRecurrencias(req.token)
 
-    const plan = await repositorio.buscar(propuesta.valor.recurrenciaId, { userId: req.userId })
-    if (plan.error) return errorDeBase(res, 'Error al leer la recurrencia', plan.error)
-    if (!plan.data) return noEncontrado(res, 'No existe esa recurrencia')
-
-    // Que la fecha sea una de las que el plan propone se comprueba acá y no se
-    // da por buena: sin esto, el cuerpo podría cerrar cualquier fecha y crear
-    // un movimiento con el monto del plan en un día que nunca se propuso.
-    if (!esOcurrenciaDelPlan(plan.data, propuesta.valor.fecha)) {
-      return errorDeEntrada(res, ['Esa fecha no es una ocurrencia de la recurrencia'])
-    }
+    const pedido = await propuestaDelPedido(repositorio, req.body, req.userId)
+    if (!pedido.plan) return noSePudoLeer(res, pedido)
 
     let campos = {}
     if (req.body?.cambio !== undefined && req.body?.cambio !== null) {
@@ -157,14 +207,14 @@ function rutasDeRecurrencias({ zona, limites }) {
     }
 
     const { movimiento, camposEditados } = movimientoDeLaPropuesta(
-      plan.data,
-      propuesta.valor.fecha,
+      pedido.plan,
+      pedido.valor.fecha,
       campos
     )
 
     const { data, error } = await repositorio.confirmar({
-      recurrenciaId: propuesta.valor.recurrenciaId,
-      fechaPrevista: propuesta.valor.fecha,
+      recurrenciaId: pedido.valor.recurrenciaId,
+      fechaPrevista: pedido.valor.fecha,
       movimiento,
       camposEditados,
     })
@@ -173,11 +223,7 @@ function rutasDeRecurrencias({ zona, limites }) {
       // 23505 es la violación del unique de la ocurrencia: esa fecha ya estaba
       // decidida. Es lo que hace que un doble toque no cree dos movimientos, y
       // es un 409 del cliente y no un error de la base.
-      if (error.code === '23505') {
-        return res
-          .status(409)
-          .json({ ok: false, errores: ['Esa propuesta ya estaba decidida'], datos: null })
-      }
+      if (error.code === '23505') return conflicto(res, 'Esa propuesta ya estaba decidida')
       return errorDeBase(res, 'Error al confirmar la propuesta', error)
     }
 
@@ -190,31 +236,19 @@ function rutasDeRecurrencias({ zona, limites }) {
   // ningún movimiento, así que no aparece en ninguna suma, y la propuesta no
   // vuelve a ofrecerse.
   router.post('/propuestas/omitir', limites.conSesion, requireAuth, async (req, res) => {
-    const propuesta = validarPropuesta(req.body)
-    if (!propuesta.ok) return errorDeEntrada(res, propuesta.errores)
-
     const repositorio = repositorioDeRecurrencias(req.token)
 
-    const plan = await repositorio.buscar(propuesta.valor.recurrenciaId, { userId: req.userId })
-    if (plan.error) return errorDeBase(res, 'Error al leer la recurrencia', plan.error)
-    if (!plan.data) return noEncontrado(res, 'No existe esa recurrencia')
-
-    if (!esOcurrenciaDelPlan(plan.data, propuesta.valor.fecha)) {
-      return errorDeEntrada(res, ['Esa fecha no es una ocurrencia de la recurrencia'])
-    }
+    const pedido = await propuestaDelPedido(repositorio, req.body, req.userId)
+    if (!pedido.plan) return noSePudoLeer(res, pedido)
 
     const { data, error } = await repositorio.omitir({
       userId: req.userId,
-      recurrenciaId: propuesta.valor.recurrenciaId,
-      fechaPrevista: propuesta.valor.fecha,
+      recurrenciaId: pedido.valor.recurrenciaId,
+      fechaPrevista: pedido.valor.fecha,
     })
 
     if (error) {
-      if (error.code === '23505') {
-        return res
-          .status(409)
-          .json({ ok: false, errores: ['Esa propuesta ya estaba decidida'], datos: null })
-      }
+      if (error.code === '23505') return conflicto(res, 'Esa propuesta ya estaba decidida')
       return errorDeBase(res, 'Error al omitir la propuesta', error)
     }
 
@@ -241,6 +275,78 @@ function rutasDeRecurrencias({ zona, limites }) {
     if (!data) return noEncontrado(res, 'No hay una omisión en esa fecha')
 
     return res.status(200).json({ ok: true, errores: [], datos: data })
+  })
+
+  // ── GET /recurrencias/:id ────────────────────────────────────────────────
+  //
+  // Un plan por id, y **el que sigue proponiendo de su cadena**. Las dos cosas,
+  // porque un movimiento guarda la versión del plan que lo propuso y esa versión
+  // puede estar cerrada: la app necesita el plan que el movimiento tuvo (para
+  // mostrar con qué frecuencia nació) y el vivo (para poder editarlo o
+  // terminarlo). Resolver la cadena en el cliente pediría la lista completa de
+  // planes para abrir un movimiento.
+  router.get('/:id', limites.conSesion, requireAuth, async (req, res) => {
+    const id = validarIdDeRecurrencia(req.params.id)
+    if (!id.ok) return errorDeEntrada(res, id.errores)
+
+    const cadena = await planYSuCadena(repositorioDeRecurrencias(req.token), id.valor, req.userId)
+    if (!cadena.plan) return noSePudoLeer(res, cadena)
+
+    return res.status(200).json({
+      ok: true,
+      errores: [],
+      datos: cadena.plan,
+      vivo: cadena.vivo,
+    })
+  })
+
+  // ── POST /recurrencias/:id/terminar ──────────────────────────────────────
+  //
+  // "Eliminar la recurrencia", que es **cortar desde hoy**: el plan deja de
+  // proponer y lo ya creado no se toca. Por eso escribe `vigente_hasta` el día
+  // anterior a hoy y no borra nada: las propuestas pendientes de antes de hoy
+  // siguen ahí hasta que el usuario las decida, que es lo que se decidió para
+  // que la app no cuadre sola.
+  //
+  // El día lo resuelve el servidor con la zona del pedido y no lo manda el
+  // cliente: "hoy" es lo único que define el corte, y un cliente con la fecha
+  // mal puesta cerraría el plan en otro día sin que nada lo diga.
+  //
+  // Actúa sobre el plan **vivo** de la cadena, no sobre el id que llegó: desde
+  // un movimiento de marzo llega la versión que lo propuso, y cerrar una versión
+  // ya cerrada dejaría la recurrencia proponiendo igual.
+  router.post('/:id/terminar', limites.conSesion, requireAuth, async (req, res) => {
+    const id = validarIdDeRecurrencia(req.params.id)
+    if (!id.ok) return errorDeEntrada(res, id.errores)
+
+    const repositorio = repositorioDeRecurrencias(req.token)
+
+    const cadena = await planYSuCadena(repositorio, id.valor, req.userId)
+    if (!cadena.plan) return noSePudoLeer(res, cadena)
+    const vivo = cadena.vivo
+
+    const { hoy, advertencias } = hoyDelPedido(req.body?.zona, zona)
+    const ayer = aIsoCivil(sumarDias(desdeIsoCivil(hoy), -1))
+
+    // Un plan anclado hoy o después nunca propuso otra cosa que su ancla: se
+    // cierra en su propia fecha de inicio, porque `vigente_hasta` no puede ser
+    // anterior a `vigente_desde` (lo impide un check de la tabla).
+    const corte = ayer < vivo.vigente_desde ? vivo.vigente_desde : ayer
+
+    // Ya terminado antes del corte no se toca: terminar dos veces no puede
+    // alargar la vigencia de un plan.
+    if (vivo.vigente_hasta && vivo.vigente_hasta <= corte) {
+      return res.status(200).json({ ok: true, errores: [], advertencias, datos: vivo })
+    }
+
+    const { data, error } = await repositorio.terminar(vivo.id, {
+      userId: req.userId,
+      vigenteHasta: corte,
+    })
+
+    if (error) return errorDeBase(res, 'Error al terminar la recurrencia', error)
+
+    return res.status(200).json({ ok: true, errores: [], advertencias, datos: data })
   })
 
   // ── PATCH /recurrencias/:id ──────────────────────────────────────────────
