@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ## [Unreleased]
+### Removed
+- **Se van las firmas viejas de las tres funciones que escriben un plan de recurrencia.** `editar_recurrencia_desde`, `atar_recurrencia_a_movimiento` y `crear_movimiento_con_recurrencia` tenían dos versiones conviviendo desde la migración de la regla de repetición: la vieja, sin los cuatro parámetros de la regla, y la nueva. Convivían porque las migraciones las aplica una persona y el deploy de la API sale al mergear a `main`, así que los dos momentos no coinciden y cualquiera de los dos órdenes rompe si la firma vieja no está. Ese hueco se cerró el 17-dic-2026, con el release en `main` y la migración aplicada, y la única API que hay manda siempre los cuatro parámetros (`api/src/recurrencias/columnas.js`), así que ninguna llamada puede caer en la vieja. Se van por lo mismo que se fueron la vista `public.gastos` y la ruta `/gastos`: una compatibilidad que se queda de más es una firma que alguien puede volver a llamar sin querer, guardando un plan **sin** regla y respondiendo 200, sin ningún error que mirar. El `drop` nombra los tipos de los argumentos, que es lo único que distingue una sobrecarga de la otra —sin la lista, Postgres falla con "function name is not unique" en vez de borrar la que no es—, y esa misma lista es la que impide que se lleve la firma nueva por delante. Verificado contra un Postgres 16 local, porque CI no corre el SQL: la carpeta de migraciones corre completa, queda **una sola** versión de cada función y es la nueva, y las tres siguen haciendo lo suyo con la regla puesta.
 
 ## [2.1.0] - 2026-12-17
 ### Added
