@@ -22,10 +22,10 @@ import { usePreferencias } from '@/features/perfil';
  * quiere mirar antes de prenderla; sacarle la entrada obligaba a prenderla
  * para poder decidir si prenderla.
  *
- * Hoy solo Recurrencias tiene a dónde ir: su lista de planes. Las otras dos
- * van sin chevron hasta que tengan su página, porque un chevron que no lleva a
- * ninguna parte es lo único que esta fila no puede permitirse: es su única
- * forma de decir que se puede entrar.
+ * **Las tres entran**: Recurrencias a su lista de planes, y Categorías y
+ * Métodos de pago a su página, que por ahora está vacía. Se crearon vacías a
+ * propósito: la fila necesita su chevron y el chevron no puede apuntar a una
+ * ruta que no existe, así que la página va primero y el contenido después.
  */
 export default function CapacidadesScreen() {
   const router = useRouter();
@@ -75,7 +75,7 @@ export default function CapacidadesScreen() {
               switchValue={categoriasVisibles}
               onSwitchChange={(activo) => guardar({ categoriasActivo: activo })}
               switchDisabled={guardando}
-              hideChevron
+              onPress={() => router.push('/capacidad-categorias')}
             />
           )}
           {preferencias.metodos.habilitado && (
@@ -85,7 +85,7 @@ export default function CapacidadesScreen() {
               switchValue={metodosVisibles}
               onSwitchChange={(activo) => guardar({ metodosActivo: activo })}
               switchDisabled={guardando}
-              hideChevron
+              onPress={() => router.push('/capacidad-metodos')}
             />
           )}
           {preferencias.recurrencias.habilitado && (

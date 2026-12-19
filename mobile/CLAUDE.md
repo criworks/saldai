@@ -56,6 +56,8 @@ app/                        # Rutas (Expo Router)
   (tabs)/configuraciones.tsx
   (tabs)/capacidades.tsx    # General > Capacidades: los switches de las funciones
   (tabs)/recurrencias.tsx   # La lista de planes de recurrencia (se entra desde Capacidades)
+  (tabs)/capacidad-categorias.tsx # La página de la capacidad, todavía vacía
+  (tabs)/capacidad-metodos.tsx    # Ídem. El prefijo evita chocar con la pestaña categorias
   (tabs)/recurrencia.tsx    # Un plan, con la forma de un movimiento
   (tabs)/movimiento.tsx     # Un movimiento: por confirmar o registrado
   (tabs)/cuenta.tsx

@@ -119,6 +119,20 @@ test('a Recurrencias se entra desde su fila, tocando el container', async () => 
   expect(mockNavegar).toHaveBeenCalledWith('/recurrencias')
 })
 
+test('las tres filas entran a la página de su capacidad', async () => {
+  // Cada capacidad tiene la suya: sin esto el chevron del diseño estaría
+  // prometiendo una entrada que no existe.
+  montar()
+
+  await waitFor(() => expect(screen.getByText('Categorías')).toBeTruthy())
+
+  fireEvent.press(screen.getByText('Categorías'))
+  expect(mockNavegar).toHaveBeenCalledWith('/capacidad-categorias')
+
+  fireEvent.press(screen.getByText('Métodos de pago'))
+  expect(mockNavegar).toHaveBeenCalledWith('/capacidad-metodos')
+})
+
 test('el switch de la fila conmuta y no navega', async () => {
   // Las dos acciones conviven en la fila, y el switch se queda con su tap: si
   // navegara, apagar la capacidad abriría la pantalla que acaba de esconder.
