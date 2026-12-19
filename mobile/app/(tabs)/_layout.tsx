@@ -26,6 +26,13 @@ export default function TabLayout() {
           <Tabs.Screen name="cuenta" options={{ href: null }} />
           <Tabs.Screen name="zona-horaria" options={{ href: null }} />
           <Tabs.Screen name="capacidades" options={{ href: null }} />
+          {/*
+            La página de cada capacidad. No son pestañas: se entra desde su
+            fila en Capacidades. `categorias` a secas ya es la pestaña del
+            footer, que es otra cosa, de ahí el prefijo.
+          */}
+          <Tabs.Screen name="capacidad-categorias" options={{ href: null }} />
+          <Tabs.Screen name="capacidad-metodos" options={{ href: null }} />
           <Tabs.Screen name="recurrencias" options={{ href: null }} />
           {/*
             La vista de un movimiento no es una pestaña: se entra tocando una

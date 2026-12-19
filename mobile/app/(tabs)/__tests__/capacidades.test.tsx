@@ -62,6 +62,9 @@ test('muestra las capacidades que el perfil tiene habilitadas', async () => {
   expect(screen.getByText('Métodos de pago')).toBeTruthy()
   // La descripción es parte de la fila, no un texto suelto de la pantalla.
   expect(screen.getByText('Organiza tus gastos en diferentes categorías.')).toBeTruthy()
+  expect(
+    screen.getByText('Clasifica tus movimientos según de dónde salga tu dinero.'),
+  ).toBeTruthy()
 })
 
 test('una capacidad que el perfil no tiene habilitada no aparece', async () => {
@@ -116,6 +119,20 @@ test('a Recurrencias se entra desde su fila, tocando el container', async () => 
   expect(mockNavegar).toHaveBeenCalledWith('/recurrencias')
 })
 
+test('las tres filas entran a la página de su capacidad', async () => {
+  // Cada capacidad tiene la suya: sin esto el chevron del diseño estaría
+  // prometiendo una entrada que no existe.
+  montar()
+
+  await waitFor(() => expect(screen.getByText('Categorías')).toBeTruthy())
+
+  fireEvent.press(screen.getByText('Categorías'))
+  expect(mockNavegar).toHaveBeenCalledWith('/capacidad-categorias')
+
+  fireEvent.press(screen.getByText('Métodos de pago'))
+  expect(mockNavegar).toHaveBeenCalledWith('/capacidad-metodos')
+})
+
 test('el switch de la fila conmuta y no navega', async () => {
   // Las dos acciones conviven en la fila, y el switch se queda con su tap: si
   // navegara, apagar la capacidad abriría la pantalla que acaba de esconder.
@@ -128,7 +145,10 @@ test('el switch de la fila conmuta y no navega', async () => {
   expect(mockNavegar).not.toHaveBeenCalled()
 })
 
-test('con la capacidad apagada la fila no lleva a ninguna parte', async () => {
+test('con la capacidad apagada se entra igual', async () => {
+  // La página de la capacidad es donde se ve qué hay guardado, que es lo que
+  // se quiere mirar antes de prenderla: cerrarla con el switch apagado obliga
+  // a prender la capacidad para decidir si prenderla.
   fetchMock.mockResolvedValue(
     respuesta({ habilitado: true, activo: false }, { habilitado: true, activo: false }, {
       habilitado: true,
@@ -142,5 +162,5 @@ test('con la capacidad apagada la fila no lleva a ninguna parte', async () => {
   )
   fireEvent.press(screen.getByText('Recurrencias'))
 
-  expect(mockNavegar).not.toHaveBeenCalled()
+  expect(mockNavegar).toHaveBeenCalledWith('/recurrencias')
 })

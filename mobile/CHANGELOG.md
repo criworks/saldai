@@ -19,6 +19,13 @@ del formato; el texto de cada entrada es el original.
 
 
 ## [Unreleased]
+### Changed
+- **En Capacidades el chevron volvió al final de la fila**, del lado del switch, en vez de ir pegado al título. Es el paso previo a que cada capacidad tenga su propia página: con todas las filas entrando a algún lado, el chevron deja de ser la marca de la fila distinta y vuelve a donde se lo busca. Vale para cualquier lista de switches que además navegue, no solo para esta pantalla.
+- **A una capacidad apagada se entra igual.** Antes el chevron desaparecía con el switch en off, y eso obligaba a prender la capacidad para poder ver qué tenía guardado y decidir si prenderla.
+
+### Added
+- **Cada capacidad tiene su página**: Categorías y Métodos de pago se abren desde su fila, igual que Recurrencias, así que las tres llevan chevron. Las dos páginas nuevas están vacías por ahora y lo dicen; lo que se configura de cada capacidad llega después.
+- **Métodos de pago ahora dice para qué sirve** en la lista de Capacidades, como las otras dos filas: "Clasifica tus movimientos según de dónde salga tu dinero."
 
 ## [1.9.0] - 2026-12-17
 ### Added

@@ -10,18 +10,22 @@ import { usePreferencias } from '@/features/perfil';
  * General > Capacidades: lo que la app puede hacer y el usuario prende o apaga.
  *
  * Cada fila prende y apaga la capacidad con su switch, y **entra a
- * configurarla** tocando el resto de la fila, con el chevron al lado del título
- * para decirlo. Los ajustes de una capacidad no están en esta pantalla, porque
- * una que fuera a la vez el interruptor y el panel obligaría a entrar para
- * apagar algo; pero es de acá de donde se entra.
+ * configurarla** tocando el resto de la fila, con el chevron al final para
+ * decirlo. Los ajustes de una capacidad no están en esta pantalla, porque una
+ * que fuera a la vez el interruptor y el panel obligaría a entrar para apagar
+ * algo; pero es de acá de donde se entra.
  *
- * Hoy solo Recurrencias tiene a dónde ir: su lista de planes. Las otras dos
- * siguen sin chevron, que es lo que distingue una fila que lleva a algún lado
- * de una que solo se prende.
+ * **Se entra con la capacidad apagada igual.** Antes no: apagarla esconde la
+ * función en toda la app y un chevron hacia lo que está apagado parecía
+ * prometer algo que no se cumplía. Pero la página de la capacidad es donde se
+ * ve qué hay guardado y cómo quedaría configurada, y eso es justo lo que se
+ * quiere mirar antes de prenderla; sacarle la entrada obligaba a prenderla
+ * para poder decidir si prenderla.
  *
- * Y con la capacidad apagada tampoco se entra: apagarla esconde la función en
- * toda la app, así que un chevron que lleva a configurar lo que está apagado
- * promete algo que no se cumple. Prendiéndola vuelve.
+ * **Las tres entran**: Recurrencias a su lista de planes, y Categorías y
+ * Métodos de pago a su página, que por ahora está vacía. Se crearon vacías a
+ * propósito: la fila necesita su chevron y el chevron no puede apuntar a una
+ * ruta que no existe, así que la página va primero y el contenido después.
  */
 export default function CapacidadesScreen() {
   const router = useRouter();
@@ -71,16 +75,17 @@ export default function CapacidadesScreen() {
               switchValue={categoriasVisibles}
               onSwitchChange={(activo) => guardar({ categoriasActivo: activo })}
               switchDisabled={guardando}
-              hideChevron
+              onPress={() => router.push('/capacidad-categorias')}
             />
           )}
           {preferencias.metodos.habilitado && (
             <MenuItem
               title="Métodos de pago"
+              descripcion="Clasifica tus movimientos según de dónde salga tu dinero."
               switchValue={metodosVisibles}
               onSwitchChange={(activo) => guardar({ metodosActivo: activo })}
               switchDisabled={guardando}
-              hideChevron
+              onPress={() => router.push('/capacidad-metodos')}
             />
           )}
           {preferencias.recurrencias.habilitado && (
@@ -90,9 +95,7 @@ export default function CapacidadesScreen() {
               switchValue={recurrenciasVisibles}
               onSwitchChange={(activo) => guardar({ recurrenciasActivo: activo })}
               switchDisabled={guardando}
-              {...(recurrenciasVisibles
-                ? { onPress: () => router.push('/recurrencias') }
-                : { hideChevron: true })}
+              onPress={() => router.push('/recurrencias')}
             />
           )}
         </View>

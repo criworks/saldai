@@ -56,6 +56,8 @@ app/                        # Rutas (Expo Router)
   (tabs)/configuraciones.tsx
   (tabs)/capacidades.tsx    # General > Capacidades: los switches de las funciones
   (tabs)/recurrencias.tsx   # La lista de planes de recurrencia (se entra desde Capacidades)
+  (tabs)/capacidad-categorias.tsx # La página de la capacidad, todavía vacía
+  (tabs)/capacidad-metodos.tsx    # Ídem. El prefijo evita chocar con la pestaña categorias
   (tabs)/recurrencia.tsx    # Un plan, con la forma de un movimiento
   (tabs)/movimiento.tsx     # Un movimiento: por confirmar o registrado
   (tabs)/cuenta.tsx
@@ -286,12 +288,19 @@ función le pide a la persona.
 
 **Una lista de switches que además navega** (hoy, Capacidades): el switch
 prende la capacidad y **todo el resto del container entra a configurarla**, con
-el **chevron pegado al título** y no al final de la fila. Al final quedaría al
-lado del switch y los dos controles se leerían como uno solo: parecería que el
-chevron es del switch, o que tocar ahí lo conmuta. Lo hace `MenuItem`, que
-decide dónde va el chevron según si la fila lleva switch, así que una fila nueva
-no tiene que acordarse. Una fila que no lleva a ninguna parte va con
-`hideChevron`: el chevron es lo único que dice que se puede entrar.
+el **chevron al final de la fila**, igual que en una fila sin switch. Lo hace
+`MenuItem`, que lo pone siempre en el mismo lugar, así que una fila nueva no
+tiene que acordarse. Una fila que no lleva a ninguna parte va con
+`hideChevron`: el chevron es lo único que dice que se puede entrar, así que
+no puede estar en una fila que no entra a nada.
+
+El chevron estuvo pegado al título entre el 20-nov y el 19-dic-2026, para que
+no se leyera como un control del switch que tiene al lado. Volvió al final
+cuando se decidió que **cada capacidad tiene su propia página**: con el chevron
+en el mismo lugar en todas las filas de la lista no hay una fila distinta que
+explicar. **Se entra con la capacidad apagada igual**, que antes tampoco se
+podía: la página es donde se ve qué hay guardado, y es lo que se quiere mirar
+antes de prenderla.
 
 ---
 
