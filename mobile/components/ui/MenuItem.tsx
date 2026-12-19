@@ -38,15 +38,13 @@ interface MenuItemProps {
  * una fila, el switch se queda con su propio tap —`Pressable` sobre
  * `Pressable`, el de adentro gana— y **todo el resto del container navega**.
  *
- * **Dónde va el chevron depende de si la fila tiene switch**, y es el patrón
- * del diseño para una lista de switches que además navega:
- *
- * - Sin switch, va al final de la fila, que es donde se lo busca en una fila
- *   que no hace otra cosa.
- * - Con switch, va **pegado al título**. Al final quedaría al lado del switch,
- *   y entonces los dos controles de la fila se leerían como uno: parecería que
- *   el chevron es del switch o que tocar ahí lo conmuta. Junto al título dice
- *   qué es lo que lleva a otra parte.
+ * **El chevron va siempre al final de la fila**, lleve switch o no, que es
+ * donde se lo busca. Estuvo un tiempo pegado al título en las filas con
+ * switch, para que no se leyera como un control del switch; dejó de hacer
+ * falta cuando todas las filas de una misma lista pasaron a entrar a su propia
+ * página: si en la lista entera el chevron está en el mismo lugar, no hay una
+ * fila distinta que explicar, y la que no entra a ningún lado se nota porque
+ * no lo tiene.
  */
 export function MenuItem({
   title,
@@ -59,18 +57,12 @@ export function MenuItem({
   switchDisabled,
 }: MenuItemProps) {
   const llevaSwitch = switchValue !== undefined && !!onSwitchChange;
-  const chevron = !hideChevron ? (
-    <CaretRight size={18} color={colors.textMuted} weight="regular" />
-  ) : null;
 
   const fila = (
     <View className="flex-row items-center justify-between py-md w-full">
-      <View className="flex-row items-center gap-xs">
-        <Text className="text-muted-foreground text-md font-normal leading-[normal]">
-          {title}
-        </Text>
-        {llevaSwitch ? chevron : null}
-      </View>
+      <Text className="text-muted-foreground text-md font-normal leading-[normal]">
+        {title}
+      </Text>
       <View className="flex-row items-center gap-sm">
         {value ? (
           <Text className="text-foreground text-md font-medium leading-[normal]">
@@ -86,7 +78,9 @@ export function MenuItem({
             testID={`switch-${title}`}
           />
         ) : null}
-        {llevaSwitch ? null : chevron}
+        {!hideChevron ? (
+          <CaretRight size={18} color={colors.textMuted} weight="regular" />
+        ) : null}
       </View>
     </View>
   );
