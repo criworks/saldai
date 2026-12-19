@@ -170,10 +170,14 @@ regla, con `null` cuando no hay (`api/src/recurrencias/columnas.js`), porque
 mandarlos solo a veces dejaría un `PATCH` cayendo en la función vieja, guardando
 el plan sin regla y respondiendo 200; y las dos versiones de
 `editar_recurrencia_desde`, `atar_recurrencia_a_movimiento` y
-`crear_movimiento_con_recurrencia` **conviven**, porque la migración la aplica
-una persona y el deploy sale al mergear a `main`, así que borrar la firma vieja
-rompe el hueco entre los dos momentos. Son temporales: se borran en una
-migración posterior al release que lleve la regla a producción.
+`crear_movimiento_con_recurrencia` **convivieron** mientras la regla llegaba a
+producción, porque la migración la aplica una persona y el deploy sale al
+mergear a `main`, así que borrar la firma vieja rompe el hueco entre los dos
+momentos. **Las viejas se borraron el 17-dic-2026**, una vez cerrado ese hueco
+(`20261217000000_borrar_firmas_viejas_recurrencia.sql`): hoy hay una sola
+versión de cada una y es la que lleva los cuatro parámetros. El `drop` de una
+sobrecarga tiene que nombrar los tipos de los argumentos, que es lo único que la
+distingue de la otra.
 
 Las preferencias del perfil (`public.preferencias`) llevan **dos campos por
 flag**: `habilitado` es el entitlement, que decide el plan, y `activo` la
