@@ -52,6 +52,18 @@ el contexto, re-correr el parser cambia la fecha de todo lo que se escribió com
 (`require('@saldai/core/parser')`) y los tipos del contrato de la API en
 `index.d.ts`. Tests con `node --test`.
 
+**Las categorías son dos cosas distintas y no se fusionan.** `categorias.js` es
+el catálogo fijo con sus palabras clave, y es lo que el parser usa para
+**adivinar** a qué categoría cae lo que se escribió ("uber" → Transporte).
+`public.categorias` son las que **el usuario declaró**, y son las que la app
+lista y pinta; sus reglas de nombre e icono están en `categorias-propias.js`,
+porque la app deshabilita el guardado con lo mismo con lo que la API responde
+400. Fusionarlas en una tabla sembrada obligaría a decidir qué pasa con las
+palabras clave de una categoría renombrada, y a un backfill cada vez que el
+catálogo cambia. **`movimientos.categoria` sigue siendo texto y no es una FK**:
+un movimiento guarda cómo quedó categorizado, que es información del pasado, así
+que un renombre no reescribe la historia y un borrado no se lleva nada puesto.
+
 `ediciones.js` hace lo propio para la edición a mano de un movimiento: qué
 campos se pueden corregir, sus topes, y qué queda marcado como editado.
 
@@ -84,6 +96,10 @@ Endpoints:
 
 | Ruta | Sesión |
 |------|--------|
+| `GET /categorias` | sí |
+| `POST /categorias` | sí |
+| `PATCH /categorias/:id` | sí |
+| `DELETE /categorias/:id` | sí |
 | `POST /movimientos/parsear` | no |
 | `POST /movimientos` | sí |
 | `PATCH /movimientos/:id` | sí |

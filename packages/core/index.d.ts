@@ -29,6 +29,55 @@ export declare const SIN_CATEGORIA: 'Sin categoría'
 export declare function categorizar(descripcion: string): CategoriaDeMovimiento
 export declare function esCategoriaValida(categoria: unknown): boolean
 
+// ── Categorías propias ─────────────────────────────────────────────────────
+//
+// Las que crea el usuario. No reemplazan al catálogo de arriba: ese sigue
+// siendo lo que el parser usa para adivinar a partir del item escrito.
+
+/** Una categoría del usuario, tal como la devuelve la API. */
+export interface CategoriaPropia {
+  id: string
+  nombre: string
+  emoji: string
+  creada_en: string
+}
+
+/** El cuerpo de `POST /categorias` y de `PATCH /categorias/:id`. */
+export interface NuevaCategoria {
+  nombre: string
+  emoji: string
+}
+
+/** `GET /categorias` */
+export interface CategoriasPropias {
+  ok: true
+  errores: []
+  datos: CategoriaPropia[]
+}
+
+/** `POST /categorias` y `PATCH /categorias/:id` */
+export interface RespuestaDeCategoria {
+  ok: true
+  errores: []
+  datos: CategoriaPropia
+}
+
+export declare const NOMBRE_MAX: number
+export declare const EMOJI_MAX: number
+export declare function normalizarNombreDeCategoria(nombre: unknown): string
+export declare function validarCategoriaPropia(
+  entrada: unknown
+):
+  | { ok: true; errores: []; valor: NuevaCategoria }
+  | { ok: false; errores: string[]; valor: null }
+
+// ── Emoji ──────────────────────────────────────────────────────────────────
+
+/** `true` si todo lo escrito es emoji y hay al menos un carácter. */
+export declare function esSoloEmoji(texto: string): boolean
+/** Deja pasar solo el primer emoji de lo escrito, y nada si no hay ninguno. */
+export declare function soloElPrimerEmoji(texto: string): string
+
 // ── Métodos de pago ────────────────────────────────────────────────────────
 
 /** EF es efectivo y TC tarjeta de crédito. */

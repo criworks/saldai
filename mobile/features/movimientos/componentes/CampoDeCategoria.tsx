@@ -20,12 +20,13 @@ export interface CampoDeCategoriaProps {
 }
 
 /**
- * La burbuja de una categoría mientras se crea o se renombra: el emoji, el
+ * La fila de una categoría mientras se crea o se renombra: el emoji, el
  * nombre y la "x" que cancela.
  *
- * Ocupa el lugar de la burbuja que va a ser, con su misma forma, así que la
- * lista no se reacomoda al confirmar. Por eso el nombre usa la variante `chip`
- * de `Input` y no la de formulario.
+ * Ocupa el lugar de la fila que va a ser, con su misma forma —el icono en su
+ * círculo y el nombre al lado—, así que la lista no se reacomoda al confirmar.
+ * Por eso el nombre va `sin-fondo` y no como campo de formulario: lo que se
+ * escribe tiene que verse igual que lo que queda escrito.
  *
  * Vive en `features/movimientos` y no en `components/ui` porque sabe de categorías,
  * que es dominio: en `components/ui` quedan los primitivos, y los dos que usa
@@ -54,7 +55,7 @@ export function CampoDeCategoria({
   const campoDeEmoji = useRef<TextInput>(null);
 
   return (
-    <View className="flex-row items-center gap-sm" testID={testID}>
+    <View className="flex-row items-center gap-md w-full" testID={testID}>
       {/*
         El emoji es un campo y no un botón que abre un selector: así el teclado
         del sistema ya sirve, y el día que haya selector propio se cambia acá
@@ -85,10 +86,10 @@ export function CampoDeCategoria({
       </Pressable>
 
       <Input
-        variante="chip"
+        variante="sin-fondo"
         value={nombre}
         onChangeText={onNombre}
-        placeholder="Nueva categoría"
+        placeholder="Por ejemplo, Esenciales"
         autoFocus={autoFocus}
         autoCorrect={false}
         // Las categorías se muestran capitalizadas ("Mercado", "Básicos"), así
@@ -98,10 +99,14 @@ export function CampoDeCategoria({
         onSubmitEditing={onConfirmar}
         accessibilityLabel="Nombre de la categoría"
         testID={`${testID}-nombre`}
-        iconoDerecha={
-          <BotonLimpiar onPress={onCancelar} accessibilityLabel="Cancelar la categoría nueva" />
-        }
+        className="text-md flex-1"
       />
+
+      {/*
+        La "x" va al final de la fila y no dentro del campo: `sin-fondo` no
+        tiene caja donde meterla, y en el borde es donde cae el pulgar.
+      */}
+      <BotonLimpiar onPress={onCancelar} accessibilityLabel="Cancelar la categoría nueva" />
     </View>
   );
 }

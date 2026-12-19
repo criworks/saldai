@@ -24,6 +24,7 @@ del formato; el texto de cada entrada es el original.
 - **A una capacidad apagada se entra igual.** Antes el chevron desaparecía con el switch en off, y eso obligaba a prender la capacidad para poder ver qué tenía guardado y decidir si prenderla.
 
 ### Added
+- **La página de Categorías ya hace algo: podés crear las tuyas.** Tocás el `+`, elegís un emoji y le ponés nombre, y la categoría queda en la lista. Sin ninguna, la pantalla muestra primero para qué sirven y cómo se van a ver en el mes, en vez de un `+` suelto. **Agregar no depende del switch**: armar la lista es trabajo previo a prender la capacidad, así que el switch está en la misma pantalla pero no bloquea nada. El icono se escribe con el teclado del sistema, que es lo único que hay: lo que no es emoji se descarta en silencio.
 - **Cada capacidad tiene su página**: Categorías y Métodos de pago se abren desde su fila, igual que Recurrencias, así que las tres llevan chevron. Las dos páginas nuevas están vacías por ahora y lo dicen; lo que se configura de cada capacidad llega después.
 - **Métodos de pago ahora dice para qué sirve** en la lista de Capacidades, como las otras dos filas: "Clasifica tus movimientos según de dónde salga tu dinero."
 

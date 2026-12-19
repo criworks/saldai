@@ -8,6 +8,8 @@
 
 module.exports = {
   ...require('./categorias'),
+  ...require('./categorias-propias'),
+  ...require('./emoji'),
   ...require('./metodos'),
   ...require('./dinero'),
   ...require('./fechas'),
