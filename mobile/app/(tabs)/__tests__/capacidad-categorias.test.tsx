@@ -11,27 +11,10 @@ import {
   eliminarCategoria,
   fetchCategorias,
 } from '@/features/categorias/api'
-import {
-  olvidarCategoriaRecienCreada,
-  useCategoriaRecienCreada,
-} from '@/features/categorias'
 import { fetchPreferencias, guardarPreferencias } from '@/features/perfil/api'
 import CapacidadCategoriasScreen from '../capacidad-categorias'
 
-// Los params de la ruta: con `nueva: '1'` se entró desde el `+` de la captura.
-// Se cambia por test, así que es una variable y no un literal en el mock.
-let mockParametros: Record<string, string> = {}
-
-jest.mock('expo-router', () => ({
-  useRouter: () => ({ navigate: jest.fn(), push: jest.fn(), back: jest.fn() }),
-  useLocalSearchParams: () => mockParametros,
-  // Fuera del navegador no hay foco: el efecto corre una vez al montar, que es
-  // lo que pasa al volver a la pantalla del movimiento.
-  useFocusEffect: (efecto: () => void | (() => void)) => {
-    const React = require('react')
-    React.useEffect(efecto, [])
-  },
-}))
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: jest.fn(), push: jest.fn() }) }))
 
 const fetchCategoriasMock = fetchCategorias as jest.MockedFunction<typeof fetchCategorias>
 const crearMock = crearCategoria as jest.MockedFunction<typeof crearCategoria>
@@ -83,8 +66,6 @@ function montar() {
 
 beforeEach(() => {
   jest.clearAllMocks()
-  mockParametros = {}
-  olvidarCategoriaRecienCreada()
   fetchPreferenciasMock.mockResolvedValue(preferencias(false))
   guardarMock.mockResolvedValue(preferencias(true))
   fetchCategoriasMock.mockResolvedValue(lista([]))
@@ -301,76 +282,4 @@ test('la categoría nueva nace con un emoji puesto, así que solo falta el nombr
   await waitFor(() =>
     expect(crearMock).toHaveBeenCalledWith({ nombre: 'Mascotas', emoji: '💸' }),
   )
-})
-
-// ── Entrar desde el `+` de un movimiento ───────────────────────────────────
-
-/** Lo que hace la pantalla del movimiento al volver al foco. */
-function Receptor({ alVolver }: { alVolver: (nombre: string) => void }) {
-  useCategoriaRecienCreada(alVolver)
-  return null
-}
-
-test('con nueva=1 la fila se abre sola, que es a lo que se vino', async () => {
-  mockParametros = { nueva: '1' }
-  montar()
-
-  // Sin tocar el `+` de la pantalla: el usuario ya lo tocó en la captura.
-  await waitFor(() => expect(screen.getByTestId('campo-de-categoria')).toBeTruthy())
-  expect(screen.getByTestId('campo-de-categoria-emoji').props.value).toBe('💸')
-})
-
-test('la categoría creada queda esperando al movimiento que volvió a medias', async () => {
-  mockParametros = { nueva: '1' }
-  montar()
-
-  await waitFor(() => expect(screen.getByTestId('campo-de-categoria')).toBeTruthy())
-  fireEvent.changeText(screen.getByTestId('campo-de-categoria-nombre'), 'Mascotas')
-  fireEvent.press(screen.getByTestId('campo-de-categoria-confirmar'))
-  await waitFor(() => expect(crearMock).toHaveBeenCalled())
-
-  const recibida = jest.fn()
-  render(<Receptor alVolver={recibida} />)
-
-  expect(recibida).toHaveBeenCalledWith('Mascotas')
-})
-
-test('entrando desde Capacidades, la creada no se le cuela a ningún movimiento', async () => {
-  // Sin el param no hay movimiento esperando: dejarla siempre le cambiaría la
-  // categoría al próximo que se escriba.
-  montar()
-
-  await waitFor(() => expect(screen.getByTestId('nueva-categoria')).toBeTruthy())
-  fireEvent.press(screen.getByTestId('nueva-categoria'))
-  fireEvent.changeText(screen.getByTestId('campo-de-categoria-nombre'), 'Mascotas')
-  fireEvent.press(screen.getByTestId('campo-de-categoria-confirmar'))
-  await waitFor(() => expect(crearMock).toHaveBeenCalled())
-
-  const recibida = jest.fn()
-  render(<Receptor alVolver={recibida} />)
-
-  expect(recibida).not.toHaveBeenCalled()
-})
-
-test('solo vuelve la última, y una sola vez', async () => {
-  mockParametros = { nueva: '1' }
-  montar()
-
-  for (const nombre of ['Mascotas', 'Viajes']) {
-    await waitFor(() => expect(screen.getByTestId('campo-de-categoria')).toBeTruthy())
-    fireEvent.changeText(screen.getByTestId('campo-de-categoria-nombre'), nombre)
-    fireEvent.press(screen.getByTestId('campo-de-categoria-confirmar'))
-    await waitFor(() => expect(crearMock).toHaveBeenCalledWith({ nombre, emoji: '💸' }))
-    fireEvent.press(screen.getByTestId('nueva-categoria'))
-  }
-
-  const primera = jest.fn()
-  render(<Receptor alVolver={primera} />)
-  expect(primera).toHaveBeenCalledWith('Viajes')
-
-  // El buzón queda vacío: si no, la próxima vez que se abra un movimiento le
-  // aparecería elegida una categoría que no tiene nada que ver.
-  const segunda = jest.fn()
-  render(<Receptor alVolver={segunda} />)
-  expect(segunda).not.toHaveBeenCalled()
 })

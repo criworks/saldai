@@ -1,16 +1,19 @@
 import type { CategoriaPropia } from '@saldai/core';
 import { validarCategoriaPropia } from '@saldai/core';
 import { Plus, Trash } from 'phosphor-react-native';
-import { useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Alert } from '@/components/ui/Alert';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { Switch } from '@/components/ui/Switch';
 import { colors } from '@/constants/theme';
-import { dejarCategoriaRecienCreada, FilaDeCategoria, useCategorias } from '@/features/categorias';
-import { CampoDeCategoria, EMOJI_POR_DEFECTO } from '@/features/movimientos';
+import {
+  CampoDeCategoria,
+  EMOJI_POR_DEFECTO,
+  FilaDeCategoria,
+  useCategorias,
+} from '@/features/categorias';
 import { usePreferencias } from '@/features/perfil';
 
 /** Lo que se está escribiendo. `id` en `null` es una categoría nueva. */
@@ -46,12 +49,9 @@ const MUESTRA = ['☕', '🏠', '🛒', '💳'];
  * cambio, y cerrarla sin guardar no puede dejar la categoría peor de lo que
  * estaba.
  *
- * **Con `nueva=1` se entró desde un movimiento a medias**: el `+` del selector
- * de la captura trae acá con la fila abierta, y la categoría que se cree queda
- * esperando a que el movimiento vuelva al foco para quedar elegida. El nombre
- * va por el buzón de `categoriaRecienCreada` y no por los params, porque la
- * flecha de volver es un `goBack()` y no admite mandarle nada a la pantalla
- * anterior.
+ * **Crear una categoría sin salir de la captura va por otro lado**: el `+` del
+ * selector abre `ModalDeCategorias`, que reusa esta misma fila. Esta pantalla
+ * es la vista completa, la única desde donde se editan y se borran.
  */
 export default function CapacidadCategoriasScreen() {
   const { categoriasVisibles, guardar, guardando } = usePreferencias();
@@ -72,17 +72,6 @@ export default function CapacidadCategoriasScreen() {
   // guarda en ningún lado: si la pantalla se cierra, se pierde, que es lo que
   // el usuario espera de algo que todavía no confirmó.
   const [enEdicion, setEnEdicion] = useState<EnEdicion | null>(null);
-
-  const { nueva } = useLocalSearchParams<{ nueva?: string }>();
-  const vieneDeUnMovimiento = nueva === '1';
-
-  // Se entró desde el `+` de la captura: la fila abierta es a lo que se vino, y
-  // pedirle al usuario que la abra de nuevo sería un paso de más.
-  useEffect(() => {
-    if (vieneDeUnMovimiento) {
-      setEnEdicion({ id: null, emoji: EMOJI_POR_DEFECTO, nombre: '' });
-    }
-  }, [vieneDeUnMovimiento]);
   // La que el usuario pidió borrar y todavía no confirmó en el diálogo.
   const [porEliminar, setPorEliminar] = useState<CategoriaPropia | null>(null);
 
@@ -107,9 +96,6 @@ export default function CapacidadCategoriasScreen() {
       await editar({ id: enEdicion.id, categoria: propuesta.valor });
     } else {
       await crear(propuesta.valor);
-      // Después del await: una que la API rechazó no es una categoría, y no
-      // tiene por qué quedar elegida en el movimiento que espera.
-      if (vieneDeUnMovimiento) dejarCategoriaRecienCreada(propuesta.valor.nombre);
     }
     // Se cierra recién cuando la API respondió: si se cerrara antes y el
     // guardado fallara, lo escrito desaparecería sin dejar nada.

@@ -15,7 +15,7 @@ import { ExpenseItem } from '@/features/movimientos';
 import { CategorySelector } from '@/features/movimientos';
 import { PaymentMethodSelector } from '@/features/movimientos';
 import { OtpInput } from '@/features/auth';
-import { CampoDeCategoria } from '@/features/movimientos';
+import { CampoDeCategoria } from '@/features/categorias';
 import { router } from 'expo-router';
 import { mockFeedConfig } from '@/services/mocks/config';
 

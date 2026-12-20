@@ -1,6 +1,6 @@
-import { Portal } from '@rn-primitives/portal';
 import React, { ReactNode } from 'react';
-import { View, Text, Modal, Pressable } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { ModalInferior } from './ModalInferior';
 
 interface ConfirmationModalProps {
   visible: boolean;
@@ -12,6 +12,12 @@ interface ConfirmationModalProps {
   onCancel: () => void;
 }
 
+/**
+ * El diálogo de confirmar: un icono, una frase y un solo botón.
+ *
+ * La hoja que lo contiene es `ModalInferior`, compartida con los demás modales,
+ * así que acá queda solo lo que este diálogo tiene de propio.
+ */
 export function ConfirmationModal({
   visible,
   title,
@@ -21,62 +27,32 @@ export function ConfirmationModal({
   onConfirm,
   onCancel,
 }: ConfirmationModalProps) {
-  if (!visible) return null;
-
   return (
-    <Portal name="confirmation-modal">
-      <Modal
-        visible={visible}
-        transparent
-        animationType="fade"
-        onRequestClose={onCancel}
-        statusBarTranslucent
-      >
-        <View className="flex-1 justify-end bg-background/60">
-          {/*
-            Tocar fuera cancela. Lleva rol y etiqueta porque si no, para un
-            lector de pantalla el diálogo no tiene salida: el único otro botón
-            es el que confirma.
-          */}
-          <Pressable
-            className="absolute inset-0"
-            onPress={onCancel}
-            accessibilityRole="button"
-            accessibilityLabel="Cancelar"
-            testID="modal-cancelar"
-          />
-          <View className="w-full px-[30px] pt-[30px] pb-10 flex-col items-center gap-xxl rounded-t-[30px] bg-card">
-            
-            <View className="flex-col items-center gap-lg w-full">
-              <View className="h-4xl px-3 items-center justify-center rounded-full bg-muted">
-                <View className="w-xl h-xl overflow-hidden items-center justify-center">
-                  {icon}
-                </View>
-              </View>
-              
-              <Text className="text-card-foreground text-center font-['Inter'] text-body font-normal leading-[19.6px]">
-                {title}
-              </Text>
-            </View>
-
-            <Pressable
-              onPress={onConfirm}
-              className={`flex h-[56px] px-xl py-lg justify-center items-center rounded-lg w-full active:opacity-80 ${
-                buttonVariant === 'destructive' ? 'bg-destructive' : 'bg-foreground'
-              }`}
-            >
-              <Text 
-                className={`font-['Inter'] text-body font-semibold leading-normal ${
-                  buttonVariant === 'destructive' ? 'text-destructive-foreground' : 'text-background'
-                }`}
-              >
-                {buttonText}
-              </Text>
-            </Pressable>
-            
-          </View>
+    <ModalInferior visible={visible} onCancel={onCancel} nombre="confirmation-modal">
+      <View className="flex-col items-center gap-lg w-full">
+        <View className="h-4xl px-3 items-center justify-center rounded-full bg-muted">
+          <View className="w-xl h-xl overflow-hidden items-center justify-center">{icon}</View>
         </View>
-      </Modal>
-    </Portal>
+
+        <Text className="text-card-foreground text-center font-['Inter'] text-body font-normal leading-[19.6px]">
+          {title}
+        </Text>
+      </View>
+
+      <Pressable
+        onPress={onConfirm}
+        className={`flex h-[56px] px-xl py-lg justify-center items-center rounded-lg w-full active:opacity-80 ${
+          buttonVariant === 'destructive' ? 'bg-destructive' : 'bg-foreground'
+        }`}
+      >
+        <Text
+          className={`font-['Inter'] text-body font-semibold leading-normal ${
+            buttonVariant === 'destructive' ? 'text-destructive-foreground' : 'text-background'
+          }`}
+        >
+          {buttonText}
+        </Text>
+      </Pressable>
+    </ModalInferior>
   );
 }

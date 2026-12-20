@@ -56,13 +56,14 @@ app/                        # Rutas (Expo Router)
   (tabs)/configuraciones.tsx
   (tabs)/capacidades.tsx    # General > Capacidades: los switches de las funciones
   (tabs)/recurrencias.tsx   # La lista de planes de recurrencia (se entra desde Capacidades)
-  (tabs)/capacidad-categorias.tsx # Las categorías del usuario: listar y crear
+  (tabs)/capacidad-categorias.tsx # Las categorías del usuario: la vista completa
   (tabs)/capacidad-metodos.tsx    # Ídem. El prefijo evita chocar con la pestaña categorias
   (tabs)/recurrencia.tsx    # Un plan, con la forma de un movimiento
   (tabs)/movimiento.tsx     # Un movimiento: por confirmar o registrado
   (tabs)/cuenta.tsx
   playground.tsx            # Pruebas de UI (solo en dev con mocks)
 features/movimientos/            # Estado, componentes y llamadas de movimientos
+features/categorias/        # Las categorías del usuario: la fila, el modal y sus llamadas
 features/recurrencias/      # Planes, propuestas pendientes y confirmación
 features/auth/              # Lo mismo para la sesión
 components/ui/              # Solo primitivos sin dominio
@@ -75,11 +76,22 @@ scripts/                    # Generador y verificador de global.css y de Tailwin
 
 Cada feature expone su superficie en un `index.ts` y las pantallas importan solo
 eso: así reacomodar una feature por dentro no toca las rutas. No importar desde
-los archivos internos de una feature.
+los archivos internos de una feature. **Un componente va en la feature de la que
+habla**, no en la que lo abrió primero: `CampoDeCategoria` vivía en
+`features/movimientos/` porque nació con el selector de la captura, y mientras
+estuvo ahí el modal de categorías no se podía escribir sin que las dos features
+se importaran entre sí.
 
 En `components/ui/` van solo los primitivos sin dominio (`Alert`, `Input`,
 `BotonLimpiar`, `MenuItem`, `button`, `text`…). Un componente que lee un
 contexto de movimientos pertenece a `features/movimientos/componentes/`.
+
+**Los modales suben desde abajo y todos comparten `ModalInferior`**: la hoja, el
+fondo y el tocar-fuera-para-cerrar están ahí una sola vez. `ConfirmationModal`
+—icono, frase y un botón— y `ModalDeCategorias` se arman arriba de ella. Va por
+un `Portal` porque un modal abierto desde dentro de un `ScrollView` o de algo
+que se anima con el teclado hereda esas transformaciones y queda a medio
+dibujar.
 
 Dentro de `features/movimientos/` hay tres archivos que son del dominio y no de
 una pantalla, y están ahí porque antes estaban copiados en cada una:
@@ -261,16 +273,16 @@ Con categorías apagada la app es la puerta de entrada que se pensó: el usuario
 registra montos y todo queda en "Sin categoría", porque desde que el catálogo
 fijo se deprecó no hay ninguna categoría hasta que él la cree.
 
-**El `+` del selector de la captura lleva a crear una categoría** y vuelve con
-ella elegida, sin perder el movimiento a medias. El nombre viaja por el buzón de
-`features/categorias/categoriaRecienCreada.ts` y **no por los params**: la
-flecha de volver es un `goBack()`, que devuelve la pantalla anterior tal como
-quedó y no admite mandarle nada, y un evento tampoco sirve porque se emite
-mientras la pantalla del movimiento no está en foco. La pantalla de categorías
-deja el nombre solo si entró con `nueva=1`, y el primer formulario que vuelve al
-foco se lo lleva y vacía el buzón; si lo dejara siempre, crear una categoría
-desde Capacidades le cambiaría la categoría al próximo movimiento que se
-escriba.
+**El `+` del selector de la captura abre `ModalDeCategorias`**, que sube con la
+fila nueva ya abierta y deja la categoría creada elegida en el movimiento. **Es
+un modal y no una pantalla a propósito**: el movimiento se está escribiendo, y
+navegar lo saca de la vista; además el nombre vuelve por un callback y no hay
+que inventar cómo mandarle algo a la pantalla anterior, que con `goBack()` no se
+puede. Las categorías que ya existen se listan ahí **en solo lectura**, para no
+crear una repetida: editarlas y borrarlas sigue siendo cosa de la vista
+completa, porque un tacho encima de un movimiento a medias y con el teclado
+arriba es un borrado a ciegas. Los dos usan la misma `CampoDeCategoria`, así que
+escribir una categoría se siente igual por los dos lados.
 
 **Recurrencias es la excepción y nace en `activo: true`**: la función ya estaba
 en uso cuando se le agregó el flag, así que un default apagado se la habría
