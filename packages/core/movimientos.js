@@ -40,7 +40,9 @@ function esZonaValida(zona) {
  * usuario sin poder registrar nada.
  *
  * @param {string} input
- * @param {{ zona?: string, hoy?: Date }} [opciones] - `hoy` solo para los tests.
+ * @param {{ zona?: string, hoy?: Date, categoriasPropias?: string[] }} [opciones]
+ *   `hoy` solo para los tests. `categoriasPropias` son los nombres de las
+ *   categorías del usuario, que el parser matchea antes que el catálogo.
  */
 function registrarMovimiento(input, opciones = {}) {
   const advertencias = []
@@ -55,7 +57,11 @@ function registrarMovimiento(input, opciones = {}) {
   }
 
   const hoy = opciones.hoy ?? hoyCivil(zona)
-  const resultado = parsearMovimiento(input, { zona, hoy })
+  const resultado = parsearMovimiento(input, {
+    zona,
+    hoy,
+    categoriasPropias: opciones.categoriasPropias,
+  })
 
   return {
     ...resultado,

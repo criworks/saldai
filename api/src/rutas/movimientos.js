@@ -8,6 +8,7 @@ const {
   validarRecurrenciaDeMovimiento,
 } = require('@saldai/core')
 
+const { repositorioDeCategorias } = require('../categorias/repositorio')
 const { requireAuth } = require('../middleware/auth.js')
 const { repositorioDeMovimientos } = require('../movimientos/repositorio')
 const {
@@ -32,6 +33,10 @@ function rutasDeMovimientos({ zona, limites }) {
   const router = express.Router()
 
   // ── POST /movimientos/parsear ─ Sin auth: solo lee el input ──────────────
+  //
+  // Sin sesión no hay de quién leer las categorías propias, así que acá el
+  // parser solo conoce el catálogo. Es la vista previa: lo que se guarda pasa
+  // por `POST /movimientos`, que sí las carga.
   router.post('/parsear', limites.sinSesion, (req, res) => {
     const entrada = validarInput(req.body?.input)
     if (!entrada.ok) return errorDeEntrada(res, entrada.errores, { advertencias: [] })
@@ -47,8 +52,21 @@ function rutasDeMovimientos({ zona, limites }) {
     const entrada = validarInput(req.body?.input)
     if (!entrada.ok) return errorDeEntrada(res, entrada.errores, { advertencias: [] })
 
+    // Las categorías del usuario antes de parsear: son parte de lo que el
+    // parser tiene que reconocer, así que sin ellas escribir el nombre de una
+    // categoría propia caería en "no reconocida". Una consulta de más por alta,
+    // y es la única forma: el parser corre en el servidor y no sabe de sesión.
+    //
+    // **Si falla, el alta sigue.** Sin la lista el parser hace lo de siempre y
+    // el movimiento queda registrado, quizá sin categoría; cortar el alta
+    // porque no se pudo leer una lista auxiliar le costaría al usuario el
+    // movimiento entero.
+    const { data: propias } = await repositorioDeCategorias(req.token).listar()
+    const categoriasPropias = (propias ?? []).map(categoria => categoria.nombre)
+
     const { contexto, ...resultado } = registrarMovimiento(entrada.valor, {
       zona: req.body?.zona || zona,
+      categoriasPropias,
     })
     if (!resultado.ok) return res.status(422).json(resultado)
 
@@ -207,7 +225,13 @@ function rutasDeMovimientos({ zona, limites }) {
     const id = validarId(req.params.id)
     if (!id.ok) return errorDeEntrada(res, id.errores)
 
-    const cambio = validarCambioDeMovimiento(req.body)
+    // Lo mismo que en el alta: una categoría del usuario es tan válida como una
+    // del catálogo, y sin la lista corregir a mano una categoría propia daría
+    // "tiene que ser una de" con el catálogo entero y sin la que él creó.
+    const { data: propias } = await repositorioDeCategorias(req.token).listar()
+    const cambio = validarCambioDeMovimiento(req.body, {
+      categoriasPropias: (propias ?? []).map((categoria) => categoria.nombre),
+    })
     if (!cambio.ok) return errorDeEntrada(res, cambio.errores)
 
     const repositorio = repositorioDeMovimientos(req.token)

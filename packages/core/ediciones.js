@@ -54,8 +54,12 @@ function esFechaIso(valor) {
  * sin que el usuario haya corregido nada.
  *
  * @param {Record<string, unknown>} cambio - solo los campos que cambian.
+ * @param {{ categoriasPropias?: string[] }} [opciones] - Los nombres de las
+ *   categorías del usuario, que también son válidas acá. Sin la lista valen
+ *   solo las del catálogo, que es lo que corresponde donde no hay sesión.
  */
-function validarCambioDeMovimiento(cambio) {
+function validarCambioDeMovimiento(cambio, opciones = {}) {
+  const categoriasPropias = opciones.categoriasPropias ?? []
   const errores = []
   const campos = {}
   const editados = []
@@ -95,8 +99,9 @@ function validarCambioDeMovimiento(cambio) {
   }
 
   if ('categoria' in cambio) {
-    if (!TODAS_LAS_CATEGORIAS.includes(cambio.categoria)) {
-      errores.push(`El campo 'categoria' tiene que ser una de: ${TODAS_LAS_CATEGORIAS.join(', ')}`)
+    const validas = [...TODAS_LAS_CATEGORIAS, ...categoriasPropias]
+    if (!validas.includes(cambio.categoria)) {
+      errores.push(`El campo 'categoria' tiene que ser una de: ${validas.join(', ')}`)
     } else {
       campos.categoria = cambio.categoria
       // De dónde salió la categoría: elegida a mano es 'campo', igual que

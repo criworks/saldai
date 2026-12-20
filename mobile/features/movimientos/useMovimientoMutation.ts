@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { CampoClave } from '@/constants/theme'
 import { llaves } from '@/lib/consultas'
 import { zonaDelDispositivo } from '@/lib/zona'
+import { useCategorias } from '@/features/categorias'
 import { crearMovimiento } from './api'
 
 /**
@@ -26,10 +27,17 @@ function llaveDelMesDe(fecha: string | null | undefined) {
  * que el "ayer" provisorio caiga en el mismo día que el del servidor, y por eso
  * se le pasa **la misma zona** que va en el cuerpo del pedido: antes no se le
  * pasaba ninguna y las dos puntas asumían Chile, así que para un usuario en
- * otra zona el provisorio y la fila real podían caer en días distintos.
+ * otra zona el provisorio y la fila real podían caer en días distintos. Por lo
+ * mismo se le pasan las categorías del usuario: la API las carga antes de
+ * parsear, y sin ellas acá el provisorio mostraría "Sin categoría" en una fila
+ * que un segundo después aparece categorizada.
  */
-function movimientoProvisorio(input: string, zona?: string): Movimiento | null {
-  const { ok, datos } = registrarMovimiento(input, { zona })
+function movimientoProvisorio(
+  input: string,
+  zona?: string,
+  categoriasPropias: string[] = []
+): Movimiento | null {
+  const { ok, datos } = registrarMovimiento(input, { zona, categoriasPropias })
   if (!ok || !datos) return null
 
   return {
@@ -47,6 +55,16 @@ function movimientoProvisorio(input: string, zona?: string): Movimiento | null {
 
 export function useMovimientoMutation() {
   const cliente = useQueryClient()
+
+  // Las categorías del usuario, para que lo que la app adelanta coincida con lo
+  // que la API va a guardar: allá se cargan antes de parsear. Sale de la caché
+  // de la consulta, así que escribir un movimiento no pide nada extra.
+  const { categorias } = useCategorias()
+  const nombresDeCategorias = useMemo(
+    () => categorias.map((categoria) => categoria.nombre),
+    [categorias]
+  )
+
   // El mensaje de resultado se borra a los 4 segundos. Si el usuario guarda
   // otro movimiento antes, el temporizador del anterior se cancela: si no, borraba
   // el mensaje del nuevo apenas aparecía.
@@ -99,7 +117,7 @@ export function useMovimientoMutation() {
     // es del mes anterior).
     async onMutate(input: string) {
       if (temporizador.current) clearTimeout(temporizador.current)
-      const provisorio = movimientoProvisorio(input, zonaDelDispositivo())
+      const provisorio = movimientoProvisorio(input, zonaDelDispositivo(), nombresDeCategorias)
       if (!provisorio) return {}
 
       const llave = llaveDelMesDe(provisorio.fecha)
@@ -182,7 +200,10 @@ export function useMovimientoMutation() {
   // La categoría que el parser deduciría de la descripción si el usuario no
   // elige ninguna. Es la misma regla que aplica la API con el campo vacío, así
   // que lo que se muestra como sugerencia es lo que se guardaría.
-  const categoriaInferida = useMemo(() => categorizar(valores.item), [valores.item])
+  const categoriaInferida = useMemo(
+    () => categorizar(valores.item, nombresDeCategorias),
+    [valores.item, nombresDeCategorias]
+  )
 
   // Las pantallas hablan de 'idle' | 'loading' | 'ok' | 'error', no de los
   // nombres de react-query.

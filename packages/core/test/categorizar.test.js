@@ -76,3 +76,42 @@ test('el nombre de cada categoría se categoriza como sí misma', () => {
     assert.equal(categorizar(categoria), categoria)
   }
 })
+
+// ── Las categorías del usuario ─────────────────────────────────────────────
+
+test('una categoría del usuario matchea por su nombre', () => {
+  assert.equal(categorizar('innecesario', ['Innecesario']), 'Innecesario')
+  // Sin acentos y sin mayúsculas, igual que el catálogo.
+  assert.equal(categorizar('MASCOTAS', ['Mascotas']), 'Mascotas')
+  assert.equal(categorizar('ninos', ['Niños']), 'Niños')
+})
+
+test('la del usuario gana sobre una palabra clave del catálogo', () => {
+  // Él la nombró: si escribe el nombre de su categoría, es esa y no la que el
+  // catálogo adivinaría de la misma línea.
+  assert.equal(categorizar('cafe'), 'Ocio')
+  assert.equal(categorizar('cafe', ['Cafe']), 'Cafe')
+})
+
+test('entre dos nombres del usuario gana el más largo', () => {
+  // "Transporte" está contenido en "Transporte público": con el corto primero,
+  // escribir el largo devolvería el corto y la categoría específica del
+  // usuario sería inalcanzable.
+  const propias = ['Transporte', 'Transporte público']
+  assert.equal(categorizar('transporte publico', propias), 'Transporte público')
+  assert.equal(categorizar('transporte', propias), 'Transporte')
+})
+
+test('la del usuario también se detecta dentro de una frase, por palabra completa', () => {
+  assert.equal(categorizar('arena de la gata', ['Mascotas']), SIN_CATEGORIA)
+  assert.equal(categorizar('arena para mascotas', ['Mascotas']), 'Mascotas')
+  // Palabra completa: "mascotero" no es "mascotas".
+  assert.equal(categorizar('mascotero', ['Mascotas']), SIN_CATEGORIA)
+})
+
+test('sin categorías propias se comporta como siempre', () => {
+  // El `/parsear` sin sesión no tiene de quién leerlas, así que la lista vacía
+  // y la ausencia de lista tienen que dar lo mismo.
+  assert.equal(categorizar('taxi', []), 'Transporte')
+  assert.equal(categorizar('taxi'), 'Transporte')
+})

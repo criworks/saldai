@@ -52,6 +52,11 @@ function parsearMonto(raw) {
 }
 
 /**
+ * `categoriasPropias` son los nombres que el usuario declaró, y matchean antes
+ * que el catálogo. Entran también en el fallback por item: si el usuario tiene
+ * una categoría "Mascotas", escribir "12000, comida de la gata, mascotas" y
+ * escribir "12000, mascotas" tienen que caer en el mismo lugar.
+ *
  * Resuelve la categoría final con la lógica de prioridad:
  *   1. Si categoriaRaw tiene contenido → matchear contra keywords → si coincide, usar esa
  *   2. Si categoriaRaw tiene contenido pero no matchea → advertir, intentar con item como fallback
@@ -59,16 +64,16 @@ function parsearMonto(raw) {
  *
  * @returns {{ categoria: string, fuente: "campo"|"item"|"ninguna", advertencia?: string }}
  */
-function resolverCategoria(categoriaRaw, item) {
+function resolverCategoria(categoriaRaw, item, categoriasPropias = []) {
   const hayCategoria = categoriaRaw && categoriaRaw.trim().length > 0
 
   if (hayCategoria) {
-    const resultado = categorizar(categoriaRaw.trim())
+    const resultado = categorizar(categoriaRaw.trim(), categoriasPropias)
     if (resultado !== SIN_CATEGORIA) {
       return { categoria: resultado, fuente: 'campo' }
     }
     // No matcheó: advertir y hacer fallback al item
-    const resultadoItem = categorizar(item)
+    const resultadoItem = categorizar(item, categoriasPropias)
     if (resultadoItem !== SIN_CATEGORIA) {
       return {
         categoria: resultadoItem,
@@ -85,7 +90,7 @@ function resolverCategoria(categoriaRaw, item) {
   }
 
   // Campo vacío → inferir del item
-  const resultadoItem = categorizar(item)
+  const resultadoItem = categorizar(item, categoriasPropias)
   if (resultadoItem !== SIN_CATEGORIA) {
     return { categoria: resultadoItem, fuente: 'item' }
   }
@@ -117,8 +122,11 @@ function dividir(input) {
  * `zona` decide cuál es "hoy" cuando la fecha es relativa ("ayer", "lunes").
  * `hoy` existe para los tests, que necesitan una fecha fija.
  *
+ * `categoriasPropias` son los nombres de las categorías del usuario. Sin ellas
+ * el parser hace lo de siempre, que es lo que corresponde donde no hay sesión.
+ *
  * @param {string} input
- * @param {{ zona?: string, hoy?: Date }} [opciones]
+ * @param {{ zona?: string, hoy?: Date, categoriasPropias?: string[] }} [opciones]
  */
 function parsearMovimiento(input, opciones = {}) {
   const advertencias = []
@@ -157,7 +165,7 @@ function parsearMovimiento(input, opciones = {}) {
     categoria,
     fuente: categoriaSrc,
     advertencia: advCat,
-  } = resolverCategoria(categoriaRaw, item)
+  } = resolverCategoria(categoriaRaw, item, opciones.categoriasPropias)
   if (advCat) advertencias.push(advCat)
 
   // ── [3] FECHA (opcional) ─────────────────────────────────────────────────

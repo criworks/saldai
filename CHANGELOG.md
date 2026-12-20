@@ -9,9 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Added
 - **Las categorías ahora las crea el usuario.** Tabla `public.categorias` por perfil, con RLS, un único por nombre sin distinguir mayúsculas, y `GET`, `POST`, `PATCH` y `DELETE /categorias` en la API. **El catálogo fijo de `@saldai/core` no se va**: sigue siendo lo que el parser usa para adivinar la categoría a partir del item escrito, y estas son las que el usuario declaró. `movimientos.categoria` sigue siendo texto y no pasa a ser una FK: un movimiento guarda cómo quedó categorizado, que es información del pasado, así que renombrar una categoría no reescribe la historia y borrarla no se lleva nada puesto.
+- **El parser reconoce las categorías del usuario.** `categorizar(texto, categoriasPropias)` las matchea por su nombre y **antes que el catálogo**, porque el usuario las nombró; entre dos propias gana la de nombre más largo, o "Transporte público" sería inalcanzable teniendo "Transporte". Vale igual escribiéndola en el campo de categoría que dejándola caer del item. `POST /movimientos` y `PATCH /movimientos/:id` las cargan antes de parsear y de validar, y si esa lectura falla el alta sigue con el catálogo solo: perder el movimiento entero por una lista auxiliar es peor. `POST /movimientos/parsear` no las carga, porque no pide sesión.
 - **`validarCategoriaPropia` en `@saldai/core`**: el nombre va normalizado y sin los delimitadores de la línea de captura (`, | - /`), que partirían el movimiento en otro lugar; el icono tiene que ser un emoji. Vale igual en la API y en la app, así que la app deshabilita el guardado con lo mismo con lo que la API responde 400.
 
 ### Changed
+- **`CategoriaDeMovimiento` acepta cualquier texto**, y no solo las siete del catálogo: desde que las categorías las crea el usuario, la columna guarda el nombre que él escribió. El `(string & {})` de la unión es lo que deja pasar ese nombre sin perder el autocompletado de las conocidas.
 - **Las reglas de qué cuenta como emoji se mudaron a `@saldai/core/emoji`**, desde `mobile/lib/emoji.ts`, que ahora las reexporta con tipos. Estaban solo en mobile y la API también las necesita: un emoji que la app acepta y la API rechaza sería un error que aparece recién al guardar.
 
 ### Removed
