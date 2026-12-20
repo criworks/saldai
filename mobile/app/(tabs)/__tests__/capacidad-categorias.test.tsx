@@ -1,10 +1,16 @@
+import { PortalHost } from '@rn-primitives/portal'
 import type { CategoriasPropias, Preferencias, RespuestaDeCategoria } from '@saldai/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import React, { ReactNode } from 'react'
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context'
 
-import { crearCategoria, fetchCategorias } from '@/features/categorias/api'
+import {
+  crearCategoria,
+  editarCategoria,
+  eliminarCategoria,
+  fetchCategorias,
+} from '@/features/categorias/api'
 import { fetchPreferencias, guardarPreferencias } from '@/features/perfil/api'
 import CapacidadCategoriasScreen from '../capacidad-categorias'
 
@@ -12,6 +18,8 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: jest.fn(), push:
 
 const fetchCategoriasMock = fetchCategorias as jest.MockedFunction<typeof fetchCategorias>
 const crearMock = crearCategoria as jest.MockedFunction<typeof crearCategoria>
+const editarMock = editarCategoria as jest.MockedFunction<typeof editarCategoria>
+const eliminarMock = eliminarCategoria as jest.MockedFunction<typeof eliminarCategoria>
 const fetchPreferenciasMock = fetchPreferencias as jest.MockedFunction<typeof fetchPreferencias>
 const guardarMock = guardarPreferencias as jest.MockedFunction<typeof guardarPreferencias>
 
@@ -46,7 +54,11 @@ function montar() {
   })
   const envoltorio = ({ children }: { children: ReactNode }) => (
     <SafeAreaProvider initialMetrics={initialWindowMetrics ?? METRICAS}>
-      <QueryClientProvider client={cliente}>{children}</QueryClientProvider>
+      <QueryClientProvider client={cliente}>
+        {children}
+        {/* El diálogo de eliminar va por un Portal, así que necesita su host. */}
+        <PortalHost />
+      </QueryClientProvider>
     </SafeAreaProvider>
   )
   return render(<CapacidadCategoriasScreen />, { wrapper: envoltorio })
@@ -57,6 +69,15 @@ beforeEach(() => {
   fetchPreferenciasMock.mockResolvedValue(preferencias(false))
   guardarMock.mockResolvedValue(preferencias(true))
   fetchCategoriasMock.mockResolvedValue(lista([]))
+  editarMock.mockImplementation(
+    async (id, categoria) =>
+      ({
+        ok: true,
+        errores: [],
+        datos: { id, creada_en: '2026-12-19T00:00:00Z', ...categoria },
+      }) as RespuestaDeCategoria,
+  )
+  eliminarMock.mockResolvedValue(undefined)
   crearMock.mockImplementation(
     async (categoria) =>
       ({
@@ -109,20 +130,21 @@ test('crear una categoría manda el nombre normalizado y cierra la fila', async 
   await waitFor(() => expect(screen.queryByTestId('campo-de-categoria')).toBeNull())
 })
 
-test('sin emoji no se guarda, aunque haya nombre', async () => {
+test('sin nombre no se guarda, y la fila sigue abierta con lo escrito', async () => {
   // La app valida con lo mismo que valida la API: si mandara igual, el error
-  // llegaría recién del servidor.
+  // llegaría recién del servidor. El icono no puede faltar, porque tiene
+  // default; el nombre sí.
   montar()
 
   await waitFor(() => expect(screen.getByTestId('nueva-categoria')).toBeTruthy())
   fireEvent.press(screen.getByTestId('nueva-categoria'))
 
-  fireEvent.changeText(screen.getByTestId('campo-de-categoria-nombre'), 'Innecesario')
+  fireEvent.changeText(screen.getByTestId('campo-de-categoria-emoji'), '💣')
   fireEvent(screen.getByTestId('campo-de-categoria-nombre'), 'submitEditing')
 
   expect(crearMock).not.toHaveBeenCalled()
-  // Y la fila sigue abierta, con lo escrito donde estaba.
   expect(screen.getByTestId('campo-de-categoria')).toBeTruthy()
+  expect(screen.getByTestId('campo-de-categoria-emoji').props.value).toBe('💣')
 })
 
 test('se puede agregar con la capacidad apagada', async () => {
@@ -145,4 +167,119 @@ test('el switch de la pantalla prende la capacidad', async () => {
   fireEvent(screen.getByTestId('switch-Categorías'), 'valueChange', true)
 
   await waitFor(() => expect(guardarMock).toHaveBeenCalledWith({ categoriasActivo: true }))
+})
+
+// ── Editar una categoría que ya existe ─────────────────────────────────────
+
+const GUARDADA = { id: '1', nombre: 'Básicos', emoji: '🏠', creada_en: '2026-12-01T00:00:00Z' }
+
+function conUnaGuardada() {
+  fetchCategoriasMock.mockResolvedValue(lista([GUARDADA]))
+  return montar()
+}
+
+test('tocar una categoría guardada la abre en la misma fila, con tacho y sin check', async () => {
+  // La fila que se edita es la misma fila: así confirmar no mueve nada de
+  // lugar y no hay dos formas de escribir una categoría.
+  conUnaGuardada()
+
+  await waitFor(() => expect(screen.getByText('Básicos')).toBeTruthy())
+  fireEvent.press(screen.getByText('Básicos'))
+
+  expect(screen.getByTestId('campo-de-categoria')).toBeTruthy()
+  // Sin tocar nada no hay nada que guardar, así que el botón es el tacho.
+  expect(screen.getByTestId('campo-de-categoria-eliminar')).toBeTruthy()
+  expect(screen.queryByTestId('campo-de-categoria-confirmar')).toBeNull()
+})
+
+test('al cambiar algo, el tacho se convierte en check y guarda', async () => {
+  conUnaGuardada()
+
+  await waitFor(() => expect(screen.getByText('Básicos')).toBeTruthy())
+  fireEvent.press(screen.getByText('Básicos'))
+  fireEvent.changeText(screen.getByTestId('campo-de-categoria-nombre'), 'Esenciales')
+
+  expect(screen.queryByTestId('campo-de-categoria-eliminar')).toBeNull()
+  fireEvent.press(screen.getByTestId('campo-de-categoria-confirmar'))
+
+  await waitFor(() =>
+    expect(editarMock).toHaveBeenCalledWith('1', { nombre: 'Esenciales', emoji: '🏠' }),
+  )
+})
+
+test('escribir y volver atrás deja el tacho donde estaba', async () => {
+  // Se compara contra lo guardado y no contra "tocó una tecla": escribir una
+  // letra y borrarla deja la categoría igual que antes.
+  conUnaGuardada()
+
+  await waitFor(() => expect(screen.getByText('Básicos')).toBeTruthy())
+  fireEvent.press(screen.getByText('Básicos'))
+  fireEvent.changeText(screen.getByTestId('campo-de-categoria-nombre'), 'Básicoss')
+  fireEvent.changeText(screen.getByTestId('campo-de-categoria-nombre'), 'Básicos')
+
+  expect(screen.getByTestId('campo-de-categoria-eliminar')).toBeTruthy()
+})
+
+test('con el nombre borrado no se guarda, y cancelar devuelve el que estaba', async () => {
+  conUnaGuardada()
+
+  await waitFor(() => expect(screen.getByText('Básicos')).toBeTruthy())
+  fireEvent.press(screen.getByText('Básicos'))
+  fireEvent.changeText(screen.getByTestId('campo-de-categoria-nombre'), '')
+
+  fireEvent.press(screen.getByTestId('campo-de-categoria-confirmar'))
+  expect(editarMock).not.toHaveBeenCalled()
+
+  // Lo escrito en la fila es una propuesta de cambio, no la categoría: cerrar
+  // sin guardar no puede dejarla peor de lo que estaba.
+  fireEvent.press(screen.getByTestId('campo-de-categoria-cancelar'))
+  expect(screen.getByText('Básicos')).toBeTruthy()
+  expect(screen.queryByTestId('campo-de-categoria')).toBeNull()
+})
+
+test('el tacho pregunta antes de borrar, y borra al confirmar', async () => {
+  // Borrar no se deshace, así que pasa por el diálogo del design system.
+  conUnaGuardada()
+
+  await waitFor(() => expect(screen.getByText('Básicos')).toBeTruthy())
+  fireEvent.press(screen.getByText('Básicos'))
+  fireEvent.press(screen.getByTestId('campo-de-categoria-eliminar'))
+
+  expect(eliminarMock).not.toHaveBeenCalled()
+  expect(screen.getByText('Eliminar categoría')).toBeTruthy()
+
+  fireEvent.press(screen.getByText('Eliminar categoría'))
+  await waitFor(() => expect(eliminarMock).toHaveBeenCalledWith('1'))
+})
+
+test('cancelar el diálogo no borra nada', async () => {
+  conUnaGuardada()
+
+  await waitFor(() => expect(screen.getByText('Básicos')).toBeTruthy())
+  fireEvent.press(screen.getByText('Básicos'))
+  fireEvent.press(screen.getByTestId('campo-de-categoria-eliminar'))
+  // Cancelar es tocar fuera del diálogo: no hay un segundo botón.
+  fireEvent.press(screen.getByTestId('modal-cancelar'))
+
+  expect(eliminarMock).not.toHaveBeenCalled()
+  expect(screen.getByTestId('campo-de-categoria')).toBeTruthy()
+})
+
+test('la categoría nueva nace con un emoji puesto, así que solo falta el nombre', async () => {
+  // El icono tiene default y el nombre no: el único que puede faltar al
+  // confirmar es el nombre.
+  montar()
+
+  await waitFor(() => expect(screen.getByTestId('nueva-categoria')).toBeTruthy())
+  fireEvent.press(screen.getByTestId('nueva-categoria'))
+
+  expect(screen.getByTestId('campo-de-categoria-emoji').props.value).toBe('🙂')
+  fireEvent.press(screen.getByTestId('campo-de-categoria-confirmar'))
+  expect(crearMock).not.toHaveBeenCalled()
+
+  fireEvent.changeText(screen.getByTestId('campo-de-categoria-nombre'), 'Mascotas')
+  fireEvent.press(screen.getByTestId('campo-de-categoria-confirmar'))
+  await waitFor(() =>
+    expect(crearMock).toHaveBeenCalledWith({ nombre: 'Mascotas', emoji: '🙂' }),
+  )
 })

@@ -33,9 +33,17 @@ export function ConfirmationModal({
         statusBarTranslucent
       >
         <View className="flex-1 justify-end bg-background/60">
-          <Pressable 
-            className="absolute inset-0" 
+          {/*
+            Tocar fuera cancela. Lleva rol y etiqueta porque si no, para un
+            lector de pantalla el diálogo no tiene salida: el único otro botón
+            es el que confirma.
+          */}
+          <Pressable
+            className="absolute inset-0"
             onPress={onCancel}
+            accessibilityRole="button"
+            accessibilityLabel="Cancelar"
+            testID="modal-cancelar"
           />
           <View className="w-full px-[30px] pt-[30px] pb-10 flex-col items-center gap-xxl rounded-t-[30px] bg-card">
             
