@@ -6,6 +6,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Alert } from '@/components/ui/Alert'
 import { colors } from '@/constants/theme'
 import { EncabezadoDelMes, ExpenseItem, useFilter, useMovimientos } from '@/features/movimientos'
+import { emojiDeCategoria, useCategorias } from '@/features/categorias'
 import { usePreferencias } from '@/features/perfil'
 
 /**
@@ -26,6 +27,7 @@ export default function PorCategoriaScreen() {
   const { mes, categorias, loading, refreshing, error, fetchMovimientos, totalMes } = useMovimientos()
   const { setSelectedCategory } = useFilter()
   const { categoriasVisibles } = usePreferencias()
+  const { categorias: categoriasPropias } = useCategorias()
 
   const insets = useSafeAreaInsets()
   const listPaddingBottom = 220 + insets.bottom
@@ -117,6 +119,7 @@ export default function PorCategoriaScreen() {
               monto={formatearMonto(info.total)}
               titulo={categoria}
               categoria={categoria}
+              emoji={emojiDeCategoria(categoria, categoriasPropias)}
             />
           </Pressable>
         )}

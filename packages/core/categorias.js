@@ -1,57 +1,30 @@
 /**
- * Categorías de movimiento: el catálogo y la regla que decide a cuál cae un texto.
+ * Las categorías de un movimiento.
  *
- * Vive en core porque la API lo necesita para categorizar y las interfaces lo
- * necesitan para listar, pintar y filtrar. Cuando cada una tenía su propia
- * lista, mobile mostraba categorías que la API no conocía.
+ * Son **las que el usuario declaró** (`public.categorias`) y nada más. El
+ * catálogo fijo con palabras clave que adivinaba la categoría a partir del item
+ * ("uber" → Transporte) **se deprecó**: servía para descubrir el producto con
+ * la app recién instalada, pero las categorías son del usuario y ofrecerle
+ * siete que él no creó contradice eso. Lo que queda del catálogo es
+ * `CATEGORIAS_HEREDADAS`, que no se ofrece ni se valida: solo le pone nombre a
+ * lo que quedó guardado en los movimientos de antes.
  *
  * El match es por palabra completa y sin acentos: "gaseosa" no cuenta como
  * "gas" ni "barbería" como "bar", y "cafe" encuentra "café".
  */
 
-const CATEGORIAS = {
-  Básicos: [
-    'básicos', 'basicos', 'arriendo', 'renta', 'gastos comunes', 'comunidad', 'luz', 'electricidad',
-    'agua', 'gas', 'metrogas', 'lipigas', 'abastible', 'cuenta', 'dividendo',
-  ],
-  Suscripciones: [
-    'suscripciones', 'suscripción', 'suscripcion', 'spotify', 'netflix', 'amazon prime', 'hbo', 'disney', 'youtube premium',
-    'apple', 'apple tv', 'appletv', 'icloud', 'notion', 'chatgpt', 'openai',
-  ],
-  Mercado: [
-    'mercado', 'supermercado', 'jumbo', 'lider', 'líder', 'santa isabel', 'unimarc', 'tottus', 'acuenta',
-    'panaderia', 'panadería', 'verduleria', 'verdulería',
-    'feria', 'carniceria', 'carnicería', 'almacen', 'almacén',
-  ],
-  Inversión: [
-    'inversión', 'inversion', 'ahorro', 'ropa', 'zapatillas', 'zapatos', 'audifono', 'audífono',
-    'auricular', 'audifonos', 'audífonos', 'earphone', 'headphone',
-    'electronico', 'electrónico', 'utensilio', 'cocina', 'impuesto',
-    'sii', 'contribuciones', 'seguro', 'herramienta', 'libro', 'curso',
-    'tecnologia', 'tecnología', 'computador', 'celular', 'tablet',
-  ],
-  Ocio: [
-    'ocio', 'entretenimiento', 'bar', 'bares', 'cine', 'teatro', 'concierto', 'evento', 'fiesta',
-    'alfajor', 'dulce', 'snack', 'helado', 'copa', 'trago', 'cerveza',
-    'vino', 'pub', 'discoteca', 'karaoke', 'juego', 'videojuego', 'steam',
-    'café', 'cafe', 'cafeteria', 'cafetería', 'almuerzo', 'comida', 'cena',
-    'desayuno', 'restaurante', 'restaurant', 'sushi', 'pizza', 'hamburgesa',
-    'empanada', 'sandwich', 'lunch',
-  ],
-  Delivery: [
-    'delivery', 'uber eats', 'ubereats', 'rappi', 'pedidosya', 'pedidos ya',
-    'domicilio', 'despacho', 'a domicilio',
-  ],
-  Transporte: [
-    'transporte', 'uber', 'cabify', 'bolt', 'indriver', 'taxi', 'metro', 'bip',
-    'microbus', 'micro', 'bus', 'combustible', 'bencina',
-    'gasolina', 'estacionamiento', 'peaje', 'tren',
-  ],
-}
+const SIN_CATEGORIA = 'Sin categoría'
 
-// Orden importa: Delivery antes de Transporte para que "uber eats" no caiga en
-// Transporte, y Mercado antes de Básicos para que "acuenta" no caiga en "cuenta".
-const ORDEN_PRIORIDAD = [
+/**
+ * Los nombres del catálogo viejo, **solo para pintar el pasado**.
+ *
+ * Un movimiento guarda cómo quedó categorizado, que es información del pasado,
+ * así que los que se registraron con el catálogo siguen diciendo "Transporte" y
+ * tienen que seguir mostrando su color y su emoji. No son opciones: no se
+ * listan en ningún selector y `esCategoriaValida` las rechaza, así que no se
+ * puede volver a guardar una.
+ */
+const CATEGORIAS_HEREDADAS = Object.freeze([
   'Delivery',
   'Suscripciones',
   'Mercado',
@@ -59,22 +32,18 @@ const ORDEN_PRIORIDAD = [
   'Inversión',
   'Ocio',
   'Transporte',
-]
-
-const SIN_CATEGORIA = 'Sin categoría'
-
-/** Las categorías reales, sin el comodín. Para selectores y filtros. */
-const NOMBRES_CATEGORIAS = Object.freeze([...ORDEN_PRIORIDAD])
-
-/** Todo lo que un movimiento puede tener en el campo categoría. */
-const TODAS_LAS_CATEGORIAS = Object.freeze([...ORDEN_PRIORIDAD, SIN_CATEGORIA])
+])
 
 /**
- * `categoriasPropias` son los nombres que el usuario declaró. Sin la lista solo
- * valen las del catálogo, que es lo que vale donde no hay sesión.
+ * Qué puede tener el campo categoría de un movimiento que se guarda hoy: una de
+ * las del usuario, o ninguna.
+ *
+ * `categoriasPropias` son los nombres que él declaró. Sin la lista solo vale
+ * `SIN_CATEGORIA`, que es lo que vale donde no hay sesión y por lo tanto no hay
+ * de quién leer las categorías.
  */
 function esCategoriaValida(categoria, categoriasPropias = []) {
-  return TODAS_LAS_CATEGORIAS.includes(categoria) || (categoriasPropias ?? []).includes(categoria)
+  return categoria === SIN_CATEGORIA || (categoriasPropias ?? []).includes(categoria)
 }
 
 /** Minúsculas y sin acentos, para que "Café" y "cafe" se comparen igual. */
@@ -82,7 +51,7 @@ function normalizar(texto) {
   return texto
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
 }
 
 function escaparRegex(texto) {
@@ -90,18 +59,11 @@ function escaparRegex(texto) {
 }
 
 /**
- * Las keywords se precompilan una vez: el servidor categoriza en cada movimiento y
- * armar los regex en caliente sería trabajo repetido.
+ * El patrón de un nombre: palabra completa, con el plural opcional.
  *
  * El sufijo opcional "s"/"es" acepta el plural sin tener que listarlo:
  * "auriculares" matchea "auricular", pero "gaseosa" sigue sin matchear "gas".
  */
-const PATRONES = ORDEN_PRIORIDAD.map(categoria => ({
-  categoria,
-  regex: CATEGORIAS[categoria].map(kw => patronDe(kw)),
-}))
-
-/** El patrón de una palabra: palabra completa, con el plural opcional. */
 function patronDe(palabra) {
   return new RegExp(`(^|[^a-z0-9])${escaparRegex(normalizar(palabra))}(?:es|s)?($|[^a-z0-9])`)
 }
@@ -114,9 +76,9 @@ function patronDe(palabra) {
  * "Transporte" y "Transporte público", escribir el nombre largo matchearía el
  * corto y el usuario vería que su categoría específica "no se reconoce".
  *
- * No se precompilan como las del catálogo porque dependen de quién pregunta, y
- * son pocas: las del catálogo son fijas y se arman una sola vez al cargar el
- * módulo, que es lo que vale la pena cachear.
+ * No se precompilan porque dependen de quién pregunta: el catálogo fijo sí se
+ * armaba una sola vez al cargar el módulo, y era lo único que valía la pena
+ * cachear.
  */
 function patronesPropios(categoriasPropias) {
   return [...(categoriasPropias ?? [])]
@@ -126,12 +88,15 @@ function patronesPropios(categoriasPropias) {
 }
 
 /**
+ * A qué categoría del usuario cae un texto, o `SIN_CATEGORIA`.
+ *
+ * **Sin categorías propias no adivina nada**, y eso es lo esperado: la capacidad
+ * nace apagada y con la lista vacía, así que hasta que el usuario cree la
+ * primera todo cae en "Sin categoría". Antes el catálogo tapaba ese estado
+ * poniendo una categoría que el usuario no eligió ni podía cambiar de lugar.
+ *
  * @param {string} descripcion
- * @param {string[]} [categoriasPropias] - Los nombres de las categorías que el
- *   usuario declaró. Van primero: él las nombró, así que su nombre gana sobre
- *   una palabra clave del catálogo que caiga en la misma línea. Sin esta lista
- *   la función hace lo de siempre, que es lo que necesitan el `/parsear` sin
- *   sesión y los tests del catálogo.
+ * @param {string[]} [categoriasPropias] - Los nombres que el usuario declaró.
  * @returns {string} categoría detectada o "Sin categoría"
  */
 function categorizar(descripcion, categoriasPropias = []) {
@@ -142,17 +107,11 @@ function categorizar(descripcion, categoriasPropias = []) {
     if (regex.test(texto)) return categoria
   }
 
-  for (const { categoria, regex } of PATRONES) {
-    if (regex.some(re => re.test(texto))) return categoria
-  }
-
   return SIN_CATEGORIA
 }
 
 module.exports = {
-  CATEGORIAS,
-  NOMBRES_CATEGORIAS,
-  TODAS_LAS_CATEGORIAS,
+  CATEGORIAS_HEREDADAS,
   SIN_CATEGORIA,
   categorizar,
   esCategoriaValida,

@@ -247,6 +247,9 @@ función pedía publicar una versión nueva en las stores. Ese archivo ya no exi
 
 El default de categorías y métodos sigue siendo apagado, y por dentro todo
 sigue funcionando: la API guarda la categoría igual. **No prenderlas de paso.**
+Con categorías apagada la app es la puerta de entrada que se pensó: el usuario
+registra montos y todo queda en "Sin categoría", porque desde que el catálogo
+fijo se deprecó no hay ninguna categoría hasta que él la cree.
 
 **Recurrencias es la excepción y nace en `activo: true`**: la función ya estaba
 en uso cuando se le agregó el flag, así que un default apagado se la habría
@@ -319,9 +322,15 @@ spacing y radios igual: la escala está en los tokens.
 Para cambiar un color: cambiarlo en `packages/ui/tokens.js`, correr
 `npm run tokens:css` desde la raíz y commitear `mobile/global.css`.
 
-Cada categoría tiene su color y su emoji en los tokens (`COLORES_CAT`,
-`EMOJIS_CAT`, `categoryColor`, `categoryEmoji`). Para un color translúcido,
-`withAlpha`, no un `rgba(...)` a mano.
+Los tokens solo tienen el color y el emoji de los nombres del catálogo viejo
+(`COLORES_CAT`, `EMOJIS_CAT`, `categoryColor`, `categoryEmoji`), que es lo que
+queda guardado en los movimientos de antes. **Una categoría del usuario trae el
+suyo**, así que para dibujar una va `emojiDeCategoria(nombre, categoriasPropias)`
+de `features/categorias`, nunca `categoryEmoji` a secas: con eso, cualquier
+categoría que él haya creado se dibujaba con el comodín 💸. Lo usan el selector
+de la captura, las burbujas del filtro del mes y la fila del listado; `ExpenseItem`
+lo recibe ya resuelto por prop, para que la fila se pueda dibujar sin consultas.
+Para un color translúcido, `withAlpha`, no un `rgba(...)` a mano.
 
 Un fix visual que aplica a más de una pantalla va al componente compartido o al
 token; uno que aplica a una sola se arregla ahí, pero consumiendo un token que

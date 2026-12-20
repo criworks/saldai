@@ -6,8 +6,9 @@ import { LayoutChangeEvent, Pressable, ScrollView, Text, View, DeviceEventEmitte
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { TODAS_LAS_CATEGORIAS } from '@saldai/core';
-import { categoryEmoji, colors, withAlpha } from '@/constants/theme';
+import { SIN_CATEGORIA } from '@saldai/core';
+import { colors, withAlpha } from '@/constants/theme';
+import { emojiDeCategoria, useCategorias } from '@/features/categorias';
 import { usePreferencias } from '@/features/perfil';
 import { useFilter } from '../FilterContext';
 import { useMovimientos } from '../MovimientosContext';
@@ -19,15 +20,27 @@ export function GradientFooter(props: BottomTabBarProps) {
 
   const { mes, setMes, categorias } = useMovimientos();
   const { categoriasVisibles } = usePreferencias();
+  const { categorias: categoriasPropias } = useCategorias();
   const { selectedCategory, setSelectedCategory } = useFilter();
 
-  // Las categorías que de verdad tiene el mes, en el orden del catálogo y no
-  // por monto: ordenadas por lo gastado, las burbujas se reacomodan debajo del
-  // dedo cada vez que entra un movimiento.
-  const categoriasDelMes = useMemo(
-    () => TODAS_LAS_CATEGORIAS.filter((cat) => categorias.some(([nombre]) => nombre === cat)),
-    [categorias],
-  );
+  // Las categorías que de verdad tiene el mes, y **no por monto**: ordenadas por
+  // lo gastado, las burbujas se reacomodan debajo del dedo cada vez que entra un
+  // movimiento. El orden es el de la lista del usuario; atrás van, alfabéticas,
+  // las que el mes tiene y su lista no: las del catálogo viejo, que ya no se
+  // ofrece pero sigue guardado en los movimientos de antes, y las que él borró
+  // después de usarlas. "Sin categoría" va al final porque no es una categoría
+  // sino lo que queda cuando no hay ninguna.
+  const categoriasDelMes = useMemo(() => {
+    const delMes = categorias.map(([nombre]) => nombre);
+    const suyas = categoriasPropias
+      .map((c) => c.nombre)
+      .filter((nombre) => delMes.includes(nombre));
+    const resto = delMes
+      .filter((nombre) => nombre !== SIN_CATEGORIA && !suyas.includes(nombre))
+      .sort((a, b) => a.localeCompare(b));
+    const sinCategoria = delMes.includes(SIN_CATEGORIA) ? [SIN_CATEGORIA] : [];
+    return [...suyas, ...resto, ...sinCategoria];
+  }, [categorias, categoriasPropias]);
 
   // Al cambiar de mes el filtro se suelta: una categoría que el mes nuevo no
   // tiene dejaría el listado vacío, y la burbuja para soltarlo tampoco estaría.
@@ -104,7 +117,7 @@ export function GradientFooter(props: BottomTabBarProps) {
             contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, gap: 12 }}
           >
             {categoriasDelMes.map((category) => {
-              const emoji = categoryEmoji(category);
+              const emoji = emojiDeCategoria(category, categoriasPropias);
               const isBgActive = selectedCategory === null || selectedCategory === category;
               const bgClass = isBgActive ? 'bg-secondary' : 'bg-transparent';
 

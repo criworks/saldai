@@ -14,6 +14,7 @@ const {
 } = require('@saldai/core')
 
 const { requireAuth } = require('../middleware/auth.js')
+const { repositorioDeCategorias } = require('../categorias/repositorio')
 const { repositorioDeRecurrencias } = require('../recurrencias/repositorio')
 const {
   hastaDelPedido,
@@ -121,7 +122,14 @@ function rutasDeRecurrencias({ zona, limites }) {
   // categoría o un método significan lo mismo en un plan que en un movimiento, y la
   // fecha de la línea queda como el ancla de la recurrencia.
   router.post('/', limites.conSesion, requireAuth, async (req, res) => {
-    const entrada = validarPlanDeRecurrencia(req.body, { zona: req.body?.zona || zona })
+    // La línea del plan se parsea igual que la de un movimiento, así que hay que
+    // pasarle las categorías del usuario: son las únicas que se reconocen, y sin
+    // ellas un plan escrito con su categoría nacería sin ninguna.
+    const { data: propias } = await repositorioDeCategorias(req.token).listar()
+    const entrada = validarPlanDeRecurrencia(req.body, {
+      zona: req.body?.zona || zona,
+      categoriasPropias: (propias ?? []).map((categoria) => categoria.nombre),
+    })
     if (!entrada.ok) {
       // 422 y no 400 cuando lo que falló fue leer la línea, igual que en
       // `POST /movimientos`: el cuerpo estaba bien formado, el contenido no.
@@ -367,7 +375,13 @@ function rutasDeRecurrencias({ zona, limites }) {
     if (plan.error) return errorDeBase(res, 'Error al leer la recurrencia', plan.error)
     if (!plan.data) return noEncontrado(res, 'No existe esa recurrencia')
 
-    const cambio = validarCambioDePlan(plan.data, req.body)
+    // Las categorías válidas son las del usuario, así que hay que leerlas antes
+    // de validar: sin la lista, cambiarle la categoría al plan respondería que
+    // "tiene que ser una de" con ninguna adentro.
+    const { data: propias } = await repositorioDeCategorias(req.token).listar()
+    const cambio = validarCambioDePlan(plan.data, req.body, {
+      categoriasPropias: (propias ?? []).map((categoria) => categoria.nombre),
+    })
     if (!cambio.ok) return errorDeEntrada(res, cambio.errores)
 
     const { data, error } = await repositorio.editarDesde(id.valor, {

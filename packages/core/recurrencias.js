@@ -20,7 +20,7 @@
  * los nombres del dominio y lo traduce el repositorio.
  */
 
-const { SIN_CATEGORIA, TODAS_LAS_CATEGORIAS } = require('./categorias')
+const { SIN_CATEGORIA, esCategoriaValida } = require('./categorias')
 const { METODO_DEFAULT, esMetodoValido } = require('./metodos')
 const { formatearMonto } = require('./dinero')
 const {
@@ -576,7 +576,8 @@ const CAMPOS_DEL_PLAN = Object.freeze([
  * @param {object} plan - la fila del plan como está.
  * @param {Record<string, unknown>} cambio
  */
-function validarCambioDePlan(plan, cambio) {
+function validarCambioDePlan(plan, cambio, opciones = {}) {
+  const categoriasPropias = opciones.categoriasPropias ?? []
   const errores = []
 
   if (!cambio || typeof cambio !== 'object' || Array.isArray(cambio)) {
@@ -633,8 +634,9 @@ function validarCambioDePlan(plan, cambio) {
   }
 
   if ('categoria' in cambio) {
-    if (!TODAS_LAS_CATEGORIAS.includes(cambio.categoria)) {
-      errores.push(`El campo 'categoria' tiene que ser una de: ${TODAS_LAS_CATEGORIAS.join(', ')}`)
+    if (!esCategoriaValida(cambio.categoria, categoriasPropias)) {
+      const validas = [SIN_CATEGORIA, ...categoriasPropias]
+      errores.push(`El campo 'categoria' tiene que ser una de: ${validas.join(', ')}`)
     } else if (cambio.categoria !== siguiente.categoria) {
       siguiente.categoria = cambio.categoria
       siguiente.categoriaSrc = cambio.categoria === SIN_CATEGORIA ? 'ninguna' : 'campo'

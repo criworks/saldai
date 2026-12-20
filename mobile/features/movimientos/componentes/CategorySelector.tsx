@@ -1,9 +1,17 @@
-import React from 'react';
-import { View, Text, Pressable, ScrollView } from 'react-native';
+import type { CategoriaPropia } from '@saldai/core';
 import { Plus } from 'phosphor-react-native';
-import { categoryEmoji, colors, NOMBRES_CATEGORIAS } from '@/constants/theme';
+import React from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { colors } from '@/constants/theme';
+import { emojiDeCategoria } from '@/features/categorias';
 
 interface CategorySelectorProps {
+  /**
+   * Las categorías que el usuario declaró, en su orden. Es lo único que se
+   * ofrece: el catálogo fijo que traía la app se deprecó, así que acá no
+   * aparece ninguna categoría que él no haya creado.
+   */
+  categorias: readonly CategoriaPropia[];
   /** La categoría que el usuario confirmó. Vacía mientras no toque ninguna. */
   selectedCategory: string;
   onSelectCategory: (category: string) => void;
@@ -24,9 +32,10 @@ export function estadoDeCategoria(
 ): EstadoCategoria {
   if (confirmada === categoria) return 'confirmada';
   // La sugerencia solo se muestra mientras el usuario no haya elegido: una vez
-  // que confirma algo, la inferencia deja de importar.
-  const hayConfirmada = (NOMBRES_CATEGORIAS as readonly string[]).includes(confirmada);
-  if (!hayConfirmada && inferida === categoria) return 'sugerida';
+  // que confirma algo, la inferencia deja de importar. Antes esto se preguntaba
+  // mirando si lo confirmado estaba en el catálogo, así que con una categoría
+  // del usuario la sugerencia seguía encendida al lado de la elegida.
+  if (!confirmada && inferida === categoria) return 'sugerida';
   return 'normal';
 }
 
@@ -36,11 +45,12 @@ const FONDO: Record<EstadoCategoria, string> = {
   normal: 'bg-secondary',
 };
 
-export function CategorySelector({ selectedCategory, onSelectCategory, inferredCategory }: CategorySelectorProps) {
-  // Las categorías reales del catálogo. "Sin categoría" no se muestra como
-  // opción: es lo que queda cuando ni el usuario ni el parser eligen.
-  const categories = NOMBRES_CATEGORIAS;
-
+export function CategorySelector({
+  categorias,
+  selectedCategory,
+  onSelectCategory,
+  inferredCategory,
+}: CategorySelectorProps) {
   return (
     <View className="flex-row items-center justify-end mb-xl">
       {/* Limpia la elección: vuelve a mandar la sugerencia del parser. */}
@@ -59,22 +69,22 @@ export function CategorySelector({ selectedCategory, onSelectCategory, inferredC
         contentContainerStyle={{ alignItems: 'center' }}
         className="flex-grow-0"
       >
-        {categories.map((cat, index, arr) => {
-          const estado = estadoDeCategoria(cat, selectedCategory, inferredCategory);
+        {categorias.map(({ id, nombre }, index, arr) => {
+          const estado = estadoDeCategoria(nombre, selectedCategory, inferredCategory);
           const isLast = index === arr.length - 1;
           return (
             <Pressable
-              key={cat}
+              key={id}
               // Tocar la confirmada la suelta y vuelve a la sugerencia; tocar
               // cualquier otra, la sugerida incluida, la confirma.
-              onPress={() => onSelectCategory(estado === 'confirmada' ? '' : cat)}
+              onPress={() => onSelectCategory(estado === 'confirmada' ? '' : nombre)}
               accessibilityRole="button"
-              accessibilityLabel={estado === 'sugerida' ? `${cat}, sugerida` : cat}
+              accessibilityLabel={estado === 'sugerida' ? `${nombre}, sugerida` : nombre}
               accessibilityState={{ selected: estado === 'confirmada' }}
-              testID={`categoria-${cat}`}
+              testID={`categoria-${nombre}`}
               className={`rounded-full items-center justify-center w-xxl h-xxl ${!isLast ? 'mr-md' : ''} ${FONDO[estado]} active:opacity-80`}
             >
-              <Text className="text-menu">{categoryEmoji(cat)}</Text>
+              <Text className="text-menu">{emojiDeCategoria(nombre, categorias)}</Text>
             </Pressable>
           );
         })}

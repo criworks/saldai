@@ -3,11 +3,28 @@ import React, { useState } from 'react'
 
 import { CategorySelector, estadoDeCategoria } from '../componentes/CategorySelector'
 
+/**
+ * Las categorías del usuario. El selector ya no conoce ninguna: el catálogo
+ * fijo se deprecó, así que muestra exactamente lo que le pasan.
+ */
+const CATEGORIAS = [
+  { id: '1', nombre: 'Transporte', emoji: '🚌', creada_en: '2026-01-01T00:00:00.000Z' },
+  { id: '2', nombre: 'Mercado', emoji: '🛒', creada_en: '2026-01-02T00:00:00.000Z' },
+  { id: '3', nombre: 'Ocio', emoji: '☕️', creada_en: '2026-01-03T00:00:00.000Z' },
+]
+
 /** El selector con el estado que en la pantalla vive en useMovimientoMutation. */
-function ConEstado({ inferida }: { inferida: string }) {
+function ConEstado({
+  inferida,
+  categorias = CATEGORIAS,
+}: {
+  inferida: string
+  categorias?: typeof CATEGORIAS
+}) {
   const [elegida, setElegida] = useState('')
   return (
     <CategorySelector
+      categorias={categorias}
       selectedCategory={elegida}
       inferredCategory={inferida}
       onSelectCategory={setElegida}
@@ -62,4 +79,22 @@ test('el botón + quita la elección', () => {
 
   expect(seleccionada('Mercado')).toBe(false)
   expect(screen.getByLabelText('Transporte, sugerida')).toBeTruthy()
+})
+
+test('cada burbuja lleva el emoji que el usuario le puso', () => {
+  // No sale del catálogo: una categoría del usuario que se llame igual que una
+  // de las viejas igual se dibuja con su propio icono.
+  render(<ConEstado inferida="" />)
+
+  expect(screen.getByTestId('categoria-Ocio')).toHaveTextContent('☕️')
+  expect(screen.getByTestId('categoria-Transporte')).toHaveTextContent('🚌')
+})
+
+test('sin categorías creadas no hay ninguna burbuja', () => {
+  // Es el estado con el que entra alguien que recién prendió la capacidad: no
+  // hay nada que ofrecer, porque la app ya no trae categorías propias.
+  render(<ConEstado inferida="" categorias={[]} />)
+
+  expect(screen.queryByLabelText('Quitar categoría elegida')).toBeTruthy()
+  expect(screen.queryByTestId('categoria-Ocio')).toBeNull()
 })

@@ -7,14 +7,19 @@ const { parsearMovimiento } = require('../parser')
 const FORMATO_ISO = /^\d{4}-\d{2}-\d{2}$/
 const FORMATO_MOSTRAR = /^\d{2}\/\d{2}\/\d{4}$/
 
-const datosDe = (input) => {
-  const resultado = parsearMovimiento(input)
+/**
+ * Las categorías que se reconocen son las del usuario y ninguna más: el catálogo
+ * fijo se deprecó, así que un test que espere una categoría tiene que decir cuál
+ * creó él.
+ */
+const datosDe = (input, categoriasPropias = []) => {
+  const resultado = parsearMovimiento(input, { categoriasPropias })
   assert.ok(resultado.ok, `"${input}" debería parsear: ${resultado.errores.join(' · ')}`)
   return resultado.datos
 }
 
 test('parsea el caso completo', () => {
-  const datos = datosDe('45000, almuerzo con equipo, ocio, ayer, tc')
+  const datos = datosDe('45000, almuerzo con equipo, ocio, ayer, tc', ['Ocio'])
   assert.equal(datos.monto, 45000)
   assert.equal(datos.montoFormateado, '$45.000')
   assert.equal(datos.item, 'almuerzo con equipo')
@@ -26,9 +31,12 @@ test('parsea el caso completo', () => {
 })
 
 test('acepta todos los delimitadores', () => {
-  assert.equal(datosDe('1200 | uber | transporte | hoy | ef').categoria, 'Transporte')
-  assert.equal(datosDe('89990 - spotify - suscripciones').categoria, 'Suscripciones')
-  assert.equal(datosDe('15000/jumbo//ef').categoria, 'Mercado')
+  const propias = ['Transporte', 'Suscripciones', 'Mercado']
+  assert.equal(datosDe('1200 | uber | transporte | hoy | ef', propias).categoria, 'Transporte')
+  assert.equal(datosDe('89990 - spotify - suscripciones', propias).categoria, 'Suscripciones')
+  // El campo de categoría va vacío y el item no es ninguna suya: la línea se
+  // parsea igual y el movimiento queda sin categoría.
+  assert.equal(datosDe('15000/jumbo//ef', propias).categoria, 'Sin categoría')
 })
 
 test('el monto acepta $ y puntos de miles', () => {
@@ -65,23 +73,28 @@ test('un monto que no es un número válido es un error', () => {
 })
 
 test('la categoría del campo gana sobre el item', () => {
-  const datos = datosDe('5000, sushi, transporte, hoy, ef')
+  // Las dos son del usuario y las dos matchean: la escrita en su campo gana.
+  const datos = datosDe('5000, sushi, transporte, hoy, ef', ['Transporte', 'Sushi'])
   assert.equal(datos.categoria, 'Transporte')
   assert.equal(datos.categoriaSrc, 'campo')
 })
 
 test('una categoría vacía se infiere del item', () => {
-  const resultado = parsearMovimiento('2800, rappi, , ayer, tc')
+  const resultado = parsearMovimiento('2800, rappi, , ayer, tc', {
+    categoriasPropias: ['Rappi'],
+  })
   assert.ok(resultado.ok)
-  assert.equal(resultado.datos.categoria, 'Delivery')
+  assert.equal(resultado.datos.categoria, 'Rappi')
   assert.equal(resultado.datos.categoriaSrc, 'item')
   assert.equal(resultado.advertencias.length, 0)
 })
 
 test('una categoría desconocida advierte y cae al item', () => {
-  const resultado = parsearMovimiento('5000, sushi rappi, gadgets, hoy, tc')
+  const resultado = parsearMovimiento('5000, sushi rappi, gadgets, hoy, tc', {
+    categoriasPropias: ['Rappi'],
+  })
   assert.ok(resultado.ok)
-  assert.equal(resultado.datos.categoria, 'Delivery')
+  assert.equal(resultado.datos.categoria, 'Rappi')
   assert.equal(resultado.datos.categoriaSrc, 'item')
   assert.ok(resultado.advertencias.some((a) => /no reconocida/.test(a)))
 })

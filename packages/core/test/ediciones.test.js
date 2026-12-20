@@ -34,9 +34,12 @@ test('un monto que no es entero mayor que 0 se rechaza', () => {
 })
 
 test('elegir la categoría a mano la marca como venida del campo, no del item', () => {
-  const r = validarCambioDeMovimiento({ categoria: 'Transporte' })
+  const r = validarCambioDeMovimiento(
+    { categoria: 'Mascotas' },
+    { categoriasPropias: ['Mascotas'] }
+  )
 
-  assert.strictEqual(r.campos.categoria, 'Transporte')
+  assert.strictEqual(r.campos.categoria, 'Mascotas')
   assert.strictEqual(r.campos.categoriaSrc, 'campo')
 })
 
@@ -47,8 +50,25 @@ test('dejarlo sin categoría a mano queda como fuente ninguna', () => {
   assert.strictEqual(r.campos.categoriaSrc, 'ninguna')
 })
 
-test('una categoría fuera del catálogo se rechaza', () => {
+test('una categoría que el usuario no creó se rechaza', () => {
   assert.strictEqual(validarCambioDeMovimiento({ categoria: 'Viajes' }).ok, false)
+  assert.strictEqual(
+    validarCambioDeMovimiento({ categoria: 'Viajes' }, { categoriasPropias: ['Mascotas'] }).ok,
+    false
+  )
+})
+
+test('una categoría del catálogo viejo ya no se puede guardar', () => {
+  // El movimiento que la tenga se sigue viendo, pero corregirle la categoría es
+  // elegir una de las del usuario: volver a escribir "Transporte" guardaría una
+  // categoría que no está en ninguna lista suya.
+  const r = validarCambioDeMovimiento(
+    { categoria: 'Transporte' },
+    { categoriasPropias: ['Mascotas'] }
+  )
+
+  assert.strictEqual(r.ok, false)
+  assert.ok(r.errores[0].includes('Mascotas'))
 })
 
 test('una fecha que no existe en el calendario se rechaza', () => {

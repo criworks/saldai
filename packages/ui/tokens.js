@@ -9,7 +9,7 @@
  * puede quedar a medias, con keywords en la API pero sin nada que mostrar.
  */
 
-import { NOMBRES_CATEGORIAS, SIN_CATEGORIA } from "@saldai/core/categorias";
+import { CATEGORIAS_HEREDADAS, SIN_CATEGORIA } from "@saldai/core/categorias";
 
 export const colors = {
   // Fondos
@@ -75,7 +75,7 @@ export const categoryEmoji = (categoria) => presentacion(categoria).emoji;
 // Los dos mapas se arman desde el catálogo, no a mano, así que siempre tienen
 // exactamente las categorías que existen.
 const porCategoria = (valor) =>
-  [...NOMBRES_CATEGORIAS, SIN_CATEGORIA].reduce(
+  [...CATEGORIAS_HEREDADAS, SIN_CATEGORIA].reduce(
     (acc, categoria) => ({ ...acc, [categoria]: valor(categoria) }),
     {}
   );
