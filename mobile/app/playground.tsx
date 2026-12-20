@@ -15,9 +15,17 @@ import { ExpenseItem } from '@/features/movimientos';
 import { CategorySelector } from '@/features/movimientos';
 import { PaymentMethodSelector } from '@/features/movimientos';
 import { OtpInput } from '@/features/auth';
-import { CampoDeCategoria } from '@/features/movimientos';
+import { CampoDeCategoria } from '@/features/categorias';
 import { router } from 'expo-router';
 import { mockFeedConfig } from '@/services/mocks/config';
+
+// El selector ya no conoce ninguna categoría: muestra las que le pasan. Acá va
+// una lista a mano, que es lo que deja dibujarlo sin sesión ni pedidos.
+const CATEGORIAS_DE_MENTIRA = [
+  { id: '1', nombre: 'Mercado', emoji: '🛒', creada_en: '2026-01-01T00:00:00.000Z' },
+  { id: '2', nombre: 'Transporte', emoji: '🚌', creada_en: '2026-01-02T00:00:00.000Z' },
+  { id: '3', nombre: 'Gatos', emoji: '🐈', creada_en: '2026-01-03T00:00:00.000Z' },
+];
 
 export default function UIPlayground() {
   const [notification, setNotification] = useState<{ message: string, type: 'success' | 'error' } | null>(null);
@@ -93,9 +101,10 @@ export default function UIPlayground() {
           </View>
 
           <Text className="mb-2 text-foreground font-semibold mt-6">Category Selector:</Text>
-          <CategorySelector 
-            selectedCategory={selectedCategory || ''} 
-            onSelectCategory={setSelectedCategory} 
+          <CategorySelector
+            categorias={CATEGORIAS_DE_MENTIRA}
+            selectedCategory={selectedCategory || ''}
+            onSelectCategory={setSelectedCategory}
           />
 
           <Text className="mb-2 text-foreground font-semibold mt-6">Payment Method Selector:</Text>

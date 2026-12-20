@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect } from 'expo-router'
 import { Input } from '@/components/ui/Input'
 import { colors, LARGO_MAXIMO_NOTAS } from '@/constants/theme'
+import { ModalDeCategorias, useCategorias } from '@/features/categorias'
 import { usePreferencias } from '@/features/perfil'
 import { CategorySelector } from './CategorySelector'
 import { PaymentMethodSelector } from './PaymentMethodSelector'
@@ -87,6 +88,13 @@ export function FormularioDeMovimiento({
   // Las dos funciones conmutables salen de las preferencias del perfil: lo que
   // no se registra no se edita, y al revés.
   const { categoriasVisibles, metodosVisibles } = usePreferencias()
+  // Las categorías del usuario las pide el formulario y no el selector, para
+  // que el selector siga siendo dibujable suelto —el playground lo monta con
+  // una lista a mano— y no haga un pedido por cada vez que se renderiza.
+  const { categorias } = useCategorias()
+  // El `+` del selector abre el modal en vez de navegar: el movimiento se está
+  // escribiendo, y mandarlo a otra pantalla lo saca de la vista.
+  const [creandoCategoria, setCreandoCategoria] = useState(false)
 
   const montoRef = useRef<TextInput>(null)
   const descripcionRef = useRef<TextInput>(null)
@@ -215,6 +223,8 @@ export function FormularioDeMovimiento({
             >
               {categoriasVisibles && (
                 <CategorySelector
+                  categorias={categorias}
+                  onNuevaCategoria={() => setCreandoCategoria(true)}
                   selectedCategory={valores.categoria}
                   inferredCategory={categoriaInferida}
                   onSelectCategory={(categoria) => onCambiar({ categoria })}
@@ -242,6 +252,12 @@ export function FormularioDeMovimiento({
           }}
         />
       )}
+
+      <ModalDeCategorias
+        visible={creandoCategoria}
+        onCerrar={() => setCreandoCategoria(false)}
+        onCreada={(categoria) => onCambiar({ categoria })}
+      />
     </Pressable>
   )
 }

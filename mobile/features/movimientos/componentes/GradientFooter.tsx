@@ -6,8 +6,9 @@ import { LayoutChangeEvent, Pressable, ScrollView, Text, View, DeviceEventEmitte
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { TODAS_LAS_CATEGORIAS } from '@saldai/core';
-import { categoryEmoji, colors, withAlpha } from '@/constants/theme';
+import { SIN_CATEGORIA } from '@saldai/core';
+import { colors, withAlpha } from '@/constants/theme';
+import { emojiDeCategoria, useCategorias } from '@/features/categorias';
 import { usePreferencias } from '@/features/perfil';
 import { useFilter } from '../FilterContext';
 import { useMovimientos } from '../MovimientosContext';
@@ -19,15 +20,27 @@ export function GradientFooter(props: BottomTabBarProps) {
 
   const { mes, setMes, categorias } = useMovimientos();
   const { categoriasVisibles } = usePreferencias();
+  const { categorias: categoriasPropias } = useCategorias();
   const { selectedCategory, setSelectedCategory } = useFilter();
 
-  // Las categorías que de verdad tiene el mes, en el orden del catálogo y no
-  // por monto: ordenadas por lo gastado, las burbujas se reacomodan debajo del
-  // dedo cada vez que entra un movimiento.
-  const categoriasDelMes = useMemo(
-    () => TODAS_LAS_CATEGORIAS.filter((cat) => categorias.some(([nombre]) => nombre === cat)),
-    [categorias],
-  );
+  // Las categorías que de verdad tiene el mes, y **no por monto**: ordenadas por
+  // lo gastado, las burbujas se reacomodan debajo del dedo cada vez que entra un
+  // movimiento. El orden es el de la lista del usuario; atrás van, alfabéticas,
+  // las que el mes tiene y su lista no: las del catálogo viejo, que ya no se
+  // ofrece pero sigue guardado en los movimientos de antes, y las que él borró
+  // después de usarlas. "Sin categoría" va al final porque no es una categoría
+  // sino lo que queda cuando no hay ninguna.
+  const categoriasDelMes = useMemo(() => {
+    const delMes = categorias.map(([nombre]) => nombre);
+    const suyas = categoriasPropias
+      .map((c) => c.nombre)
+      .filter((nombre) => delMes.includes(nombre));
+    const resto = delMes
+      .filter((nombre) => nombre !== SIN_CATEGORIA && !suyas.includes(nombre))
+      .sort((a, b) => a.localeCompare(b));
+    const sinCategoria = delMes.includes(SIN_CATEGORIA) ? [SIN_CATEGORIA] : [];
+    return [...suyas, ...resto, ...sinCategoria];
+  }, [categorias, categoriasPropias]);
 
   // Al cambiar de mes el filtro se suelta: una categoría que el mes nuevo no
   // tiene dejaría el listado vacío, y la burbuja para soltarlo tampoco estaría.
@@ -63,6 +76,15 @@ export function GradientFooter(props: BottomTabBarProps) {
   // cambia los tres iconos por una flecha de volver, porque desde ahí la única
   // navegación que tiene sentido es salir.
   const esPantallaDeAjuste = routeName === 'zona-horaria' || routeName === 'capacidades';
+  /*
+    La página de una capacidad. También lleva flecha, pero la suya **vuelve a
+    donde se entró** y no a configuraciones: a Categorías se llega desde
+    Capacidades y también desde el `+` del selector de la captura, y en ese
+    segundo caso hay un movimiento a medias esperando. Mandarlo a
+    configuraciones lo perdería.
+  */
+  const esPaginaDeCapacidad =
+    routeName === 'capacidad-categorias' || routeName === 'capacidad-metodos';
   /*
     La vista de un movimiento o de un plan: la barra cambia de significado
     entera. A la
@@ -104,7 +126,7 @@ export function GradientFooter(props: BottomTabBarProps) {
             contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, gap: 12 }}
           >
             {categoriasDelMes.map((category) => {
-              const emoji = categoryEmoji(category);
+              const emoji = emojiDeCategoria(category, categoriasPropias);
               const isBgActive = selectedCategory === null || selectedCategory === category;
               const bgClass = isBgActive ? 'bg-secondary' : 'bg-transparent';
 
@@ -129,7 +151,7 @@ export function GradientFooter(props: BottomTabBarProps) {
       )}
 
       {/* Filters Row (Centrado) */}
-      {!isConfiguracionesActive && !isCapturaActive && !isCuentaActive && !esPantallaDeAjuste && !esMovimiento && (
+      {!isConfiguracionesActive && !isCapturaActive && !isCuentaActive && !esPantallaDeAjuste && !esPaginaDeCapacidad && !esMovimiento && (
         <View className="flex-row justify-center items-center w-full mb-sm gap-sm">
           <Pressable
             className={`rounded-full px-md py-sm active:opacity-80 ${isEnCursoActive ? 'bg-secondary' : 'bg-transparent'}`}
@@ -170,13 +192,19 @@ export function GradientFooter(props: BottomTabBarProps) {
       <View className="flex-row justify-between items-center w-full">
         
         {/* Nav Group (Izquierda) */}
-        {esPantallaDeAjuste || esMovimiento ? (
+        {esPantallaDeAjuste || esPaginaDeCapacidad || esMovimiento ? (
           <Pressable
             className="w-4xl h-4xl items-center justify-center rounded-full active:opacity-80"
             accessibilityRole="button"
-            accessibilityLabel={esMovimiento ? 'Volver sin guardar' : 'Volver a configuraciones'}
-            onPress={() =>
+            accessibilityLabel={
               esMovimiento
+                ? 'Volver sin guardar'
+                : esPaginaDeCapacidad
+                  ? 'Volver'
+                  : 'Volver a configuraciones'
+            }
+            onPress={() =>
+              esMovimiento || esPaginaDeCapacidad
                 ? props.navigation.goBack()
                 : props.navigation.navigate('configuraciones')
             }
@@ -245,7 +273,7 @@ export function GradientFooter(props: BottomTabBarProps) {
               <Check size={24} className="text-primary-foreground" weight="bold" />
             </Pressable>
           </View>
-        ) : esPantallaDeAjuste ? null : isCapturaActive ? (
+        ) : esPantallaDeAjuste || esPaginaDeCapacidad ? null : isCapturaActive ? (
           <Pressable
             className="bg-primary rounded-full items-center justify-center active:opacity-80 px-8 py-3"
             onPress={() => DeviceEventEmitter.emit('submitCaptura')}

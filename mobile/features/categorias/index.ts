@@ -1,3 +1,6 @@
+export { CampoDeCategoria, EMOJI_POR_DEFECTO } from './componentes/CampoDeCategoria'
 export { FilaDeCategoria } from './componentes/FilaDeCategoria'
+export { ModalDeCategorias } from './componentes/ModalDeCategorias'
 export { crearCategoria, editarCategoria, eliminarCategoria, fetchCategorias } from './api'
 export { useCategorias } from './useCategorias'
+export { emojiDeCategoria } from './emojiDeCategoria'

@@ -19,6 +19,7 @@ import {
   useMovimientos,
   Movimiento,
 } from '@/features/movimientos'
+import { emojiDeCategoria, useCategorias } from '@/features/categorias'
 import { usePreferencias } from '@/features/perfil'
 import { FilaDePropuesta, llaveDePropuesta, usePropuestas } from '@/features/recurrencias'
 import { Alert } from '@/components/ui/Alert'
@@ -50,6 +51,7 @@ export default function DashboardScreen() {
   // Las dos funciones conmutables del perfil: deciden si la fila del listado
   // muestra la burbuja de categoría y la de método.
   const { categoriasVisibles, metodosVisibles, recurrenciasVisibles } = usePreferencias()
+  const { categorias: categoriasPropias } = useCategorias()
 
   // La categoría elegida en el footer. Si la función está apagada el filtro no
   // se aplica: el footer no muestra las burbujas para soltarlo, así que una
@@ -318,6 +320,10 @@ export default function DashboardScreen() {
           item.tipo === 'propuesta' ? (
             <FilaDePropuesta
               propuesta={item.propuesta}
+              emojiDeLaCategoria={emojiDeCategoria(
+                item.propuesta.movimiento.categoria,
+                categoriasPropias,
+              )}
               onElegir={(propuesta) =>
                 router.push({
                   pathname: '/movimiento',
@@ -367,6 +373,7 @@ export default function DashboardScreen() {
                 monto={formatearMonto(item.movimiento.monto)}
                 titulo={item.movimiento.item}
                 categoria={categoriasVisibles ? item.movimiento.categoria : undefined}
+                emoji={emojiDeCategoria(item.movimiento.categoria, categoriasPropias)}
                 metodo={metodosVisibles ? item.movimiento.metodo : undefined}
               />
             </Pressable>

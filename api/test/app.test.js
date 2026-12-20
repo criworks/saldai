@@ -30,8 +30,12 @@ test('POST /movimientos/parsear parsea sin pedir sesión', async () => {
   assert.strictEqual(res.status, 200)
   assert.strictEqual(res.body.ok, true)
   assert.strictEqual(res.body.datos.monto, 45000)
-  assert.strictEqual(res.body.datos.categoria, 'Transporte')
   assert.strictEqual(res.body.datos.fecha, '2026-02-15')
+  // Sin sesión no hay de quién leer las categorías, y las únicas válidas son
+  // las del usuario: la ruta parsea el monto, el item, la fecha y el método, y
+  // la categoría queda en "Sin categoría" aunque venga escrita en la línea.
+  // Antes el catálogo fijo la resolvía acá, y es justo lo que se deprecó.
+  assert.strictEqual(res.body.datos.categoria, 'Sin categoría')
 })
 
 test('POST /movimientos/parsear acepta la zona del cliente y no filtra el contexto', async () => {

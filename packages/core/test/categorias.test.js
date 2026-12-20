@@ -1,40 +1,35 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 
-const {
-  NOMBRES_CATEGORIAS,
-  TODAS_LAS_CATEGORIAS,
-  CATEGORIAS,
-  SIN_CATEGORIA,
-  esCategoriaValida,
-} = require('../categorias')
+const { CATEGORIAS_HEREDADAS, SIN_CATEGORIA, esCategoriaValida } = require('../categorias')
 
-// Las reglas de categorizar() se prueban en api/test/categorizer.test.js, que
-// cubre el match por palabra, los acentos y el orden de prioridad. Acá se
-// prueba el catálogo, que es lo que consumen las interfaces.
+// Lo que categorizar() hace con las categorías del usuario se prueba en
+// categorizar.test.js. Acá se prueba qué vale como categoría y qué quedó del
+// catálogo viejo, que es lo que consumen las interfaces para pintar el pasado.
 
-test('el catálogo tiene las siete categorías y el comodín', () => {
-  assert.equal(NOMBRES_CATEGORIAS.length, 7)
-  assert.equal(TODAS_LAS_CATEGORIAS.length, 8)
-  assert.ok(TODAS_LAS_CATEGORIAS.includes(SIN_CATEGORIA))
-  assert.ok(!NOMBRES_CATEGORIAS.includes(SIN_CATEGORIA))
+test('solo valen las categorías del usuario, y ninguna', () => {
+  assert.ok(esCategoriaValida(SIN_CATEGORIA))
+  assert.ok(esCategoriaValida('Gatos', ['Gatos', 'Arriendo']))
+  assert.ok(!esCategoriaValida('Gatos', ['Arriendo']))
+  // Sin la lista no hay de quién leer las categorías, así que lo único que vale
+  // es el comodín. Es el caso de `/movimientos/parsear`, que no pide sesión.
+  assert.ok(!esCategoriaValida('Gatos'))
 })
 
-test('cada categoría del catálogo tiene keywords', () => {
-  for (const categoria of NOMBRES_CATEGORIAS) {
-    assert.ok(Array.isArray(CATEGORIAS[categoria]), `${categoria} no tiene keywords`)
-    assert.ok(CATEGORIAS[categoria].length > 0, `${categoria} tiene la lista vacía`)
+test('las del catálogo viejo ya no son válidas', () => {
+  // Siguen guardadas en los movimientos de antes y por eso se pueden pintar,
+  // pero no se pueden volver a guardar: si valieran, un reclasificar masivo o
+  // un PATCH podrían escribir una categoría que el usuario no creó y que no
+  // aparece en ninguna lista suya.
+  for (const heredada of CATEGORIAS_HEREDADAS) {
+    assert.ok(!esCategoriaValida(heredada), `${heredada} no debería valer`)
   }
 })
 
-test('el catálogo no deja categorías sin keywords ni keywords sin categoría', () => {
-  assert.deepEqual([...NOMBRES_CATEGORIAS].sort(), Object.keys(CATEGORIAS).sort())
-})
-
-test('solo las categorías del catálogo son válidas', () => {
-  assert.ok(esCategoriaValida('Transporte'))
-  assert.ok(esCategoriaValida(SIN_CATEGORIA))
-  // Las que inventaban los mocks de mobile.
-  assert.ok(!esCategoriaValida('Comida'))
-  assert.ok(!esCategoriaValida('Despensa'))
+test('el catálogo viejo conserva sus siete nombres', () => {
+  // El mapa de color y emoji de @saldai/ui se arma con esta lista, así que si
+  // se achica, un movimiento viejo se queda sin icono.
+  assert.equal(CATEGORIAS_HEREDADAS.length, 7)
+  assert.ok(CATEGORIAS_HEREDADAS.includes('Transporte'))
+  assert.ok(!CATEGORIAS_HEREDADAS.includes(SIN_CATEGORIA))
 })

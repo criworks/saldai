@@ -3,11 +3,24 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import React, { ReactNode } from 'react'
 
+import { fetchCategorias } from '@/features/categorias'
 import { llaves } from '@/lib/consultas'
 import { crearMovimiento } from '../api'
 import { useMovimientoMutation } from '../useMovimientoMutation'
 
 const crearMovimientoMock = crearMovimiento as jest.MockedFunction<typeof crearMovimiento>
+const fetchCategoriasMock = fetchCategorias as jest.MockedFunction<typeof fetchCategorias>
+
+/**
+ * Las categorías del usuario. El catálogo fijo se deprecó, así que sin esta
+ * lista no hay nada que inferir: una descripción sin ninguna de sus categorías
+ * queda en "Sin categoría", y eso es lo esperado.
+ */
+const CATEGORIAS_DEL_USUARIO = [
+  { id: '1', nombre: 'Mercado', emoji: '🛒', creada_en: '2026-01-01T00:00:00.000Z' },
+  { id: '2', nombre: 'Transporte', emoji: '🚌', creada_en: '2026-01-02T00:00:00.000Z' },
+  { id: '3', nombre: 'Ocio', emoji: '☕️', creada_en: '2026-01-03T00:00:00.000Z' },
+]
 
 // El movimiento de prueba trae la fecha completa a propósito: así el mes al que
 // pertenece no depende del día en que corran los tests.
@@ -30,6 +43,10 @@ const mesEnCache = (): MovimientosDelMes => ({
       metodo: 'EF',
     },
   ],
+})
+
+beforeEach(() => {
+  fetchCategoriasMock.mockResolvedValue({ ok: true, errores: [], datos: CATEGORIAS_DEL_USUARIO })
 })
 
 function montar() {
@@ -153,15 +170,18 @@ test('la categoría se infiere de la descripción mientras se escribe', async ()
   const { result } = montar()
   expect(result.current.categoriaInferida).toBe('Sin categoría')
 
+  // El nombre de una categoría suya, escrito en la descripción, la infiere.
+  await act(async () => {
+    result.current.handleChange('item', 'compra en el mercado')
+  })
+  await waitFor(() => expect(result.current.categoriaInferida).toBe('Mercado'))
+
+  // Una palabra que el catálogo viejo reconocía ya no infiere nada: "jumbo" era
+  // una de sus keywords de Mercado, y el usuario no nombró ninguna así.
   await act(async () => {
     result.current.handleChange('item', 'jumbo')
   })
-  expect(result.current.categoriaInferida).toBe('Mercado')
-
-  await act(async () => {
-    result.current.handleChange('item', 'uber')
-  })
-  expect(result.current.categoriaInferida).toBe('Transporte')
+  expect(result.current.categoriaInferida).toBe('Sin categoría')
 })
 
 test('la categoría confirmada es la que viaja a la API, aunque la inferida sea otra', async () => {

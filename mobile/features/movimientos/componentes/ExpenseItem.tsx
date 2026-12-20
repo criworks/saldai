@@ -14,6 +14,13 @@ export interface ExpenseItemProps {
    * depende de una consulta.
    */
   categoria?: string;
+  /**
+   * El icono de esa categoría. Las del usuario traen el suyo, así que la fila
+   * no lo puede deducir del nombre: sin esto, todas se dibujaban con el 💸 del
+   * comodín. Sin pasarlo cae al mapa del catálogo viejo, que es lo que tienen
+   * los movimientos de antes.
+   */
+  emoji?: string;
   /** El método de pago. Se omite igual que la categoría. */
   metodo?: Metodo;
   /**
@@ -46,7 +53,7 @@ export interface ExpenseItemProps {
  * parser eligieron, igual que en el selector de la captura, y una burbuja en
  * cada fila que no tiene categoría es ruido y no información.
  */
-export function ExpenseItem({ monto, titulo, categoria, metodo, recurrente }: ExpenseItemProps) {
+export function ExpenseItem({ monto, titulo, categoria, emoji, metodo, recurrente }: ExpenseItemProps) {
   const muestraCategoria = !!categoria && categoria !== SIN_CATEGORIA;
 
   return (
@@ -69,7 +76,7 @@ export function ExpenseItem({ monto, titulo, categoria, metodo, recurrente }: Ex
           testID={`fila-categoria-${categoria}`}
           className="bg-secondary rounded-full w-xxl h-xxl justify-center items-center"
         >
-          <Text className="text-body">{categoryEmoji(categoria)}</Text>
+          <Text className="text-body">{emoji ?? categoryEmoji(categoria)}</Text>
         </View>
       )}
 

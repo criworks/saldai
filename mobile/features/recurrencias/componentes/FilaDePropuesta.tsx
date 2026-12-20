@@ -16,6 +16,8 @@ export interface FilaDePropuestaProps {
   onOmitir: (propuesta: PropuestaPendiente) => void
   /** La categoría se dibuja solo si el perfil la tiene prendida. */
   categoriasVisibles?: boolean
+  /** El icono de la categoría de la propuesta, ya resuelto por la pantalla. */
+  emojiDeLaCategoria?: string
   /** Lo mismo con el método. */
   metodosVisibles?: boolean
   /** Hay una decisión en vuelo sobre esta propuesta: apaga los dos botones. */
@@ -52,6 +54,7 @@ export function FilaDePropuesta({
   onConfirmar,
   onOmitir,
   categoriasVisibles,
+  emojiDeLaCategoria,
   metodosVisibles,
   ocupada,
 }: FilaDePropuestaProps) {
@@ -75,6 +78,7 @@ export function FilaDePropuesta({
           monto={formatearMonto(propuesta.movimiento.monto)}
           titulo={propuesta.movimiento.item}
           categoria={categoriasVisibles ? propuesta.movimiento.categoria : undefined}
+          emoji={emojiDeLaCategoria}
           metodo={metodosVisibles ? propuesta.movimiento.metodo : undefined}
         />
       </Pressable>

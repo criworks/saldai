@@ -167,7 +167,7 @@ test('vaciar una nota que el plan no tenía no es un cambio', () => {
 test('el plan se lee de la misma línea que un movimiento', () => {
   const res = validarPlanDeRecurrencia(
     { input: '525457, arriendo, basicos, 05/01/2026, tc', frecuencia: 'mensual' },
-    { zona: 'America/Santiago' }
+    { zona: 'America/Santiago', categoriasPropias: ['Básicos'] }
   )
 
   assert.strictEqual(res.ok, true)

@@ -29,13 +29,15 @@ export type Categoria =
  */
 export type CategoriaDeMovimiento = Categoria | 'Sin categoría' | (string & {})
 
-export declare const CATEGORIAS: Record<Categoria, string[]>
-export declare const NOMBRES_CATEGORIAS: readonly Categoria[]
-export declare const TODAS_LAS_CATEGORIAS: readonly (Categoria | 'Sin categoría')[]
+/**
+ * Los nombres del catálogo viejo. No son opciones: solo le ponen nombre, color y
+ * emoji a lo que quedó guardado en los movimientos de antes.
+ */
+export declare const CATEGORIAS_HEREDADAS: readonly Categoria[]
 export declare const SIN_CATEGORIA: 'Sin categoría'
 export declare function categorizar(
   descripcion: string,
-  /** Los nombres de las categorías del usuario. Matchean antes que el catálogo. */
+  /** Los nombres de las categorías del usuario. Sin ellos no hay nada que adivinar. */
   categoriasPropias?: string[]
 ): CategoriaDeMovimiento
 export declare function esCategoriaValida(

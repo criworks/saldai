@@ -52,26 +52,37 @@ el contexto, re-correr el parser cambia la fecha de todo lo que se escribió com
 (`require('@saldai/core/parser')`) y los tipos del contrato de la API en
 `index.d.ts`. Tests con `node --test`.
 
-**Las categorías son dos cosas distintas y no se fusionan.** `categorias.js` es
-el catálogo fijo con sus palabras clave, y es lo que el parser usa para
-**adivinar** a qué categoría cae lo que se escribió ("uber" → Transporte).
-`public.categorias` son las que **el usuario declaró**, y son las que la app
-lista y pinta; sus reglas de nombre e icono están en `categorias-propias.js`,
+**Las categorías son las del usuario, y nada más.** `public.categorias` son las
+que él declaró; sus reglas de nombre e icono están en `categorias-propias.js`,
 porque la app deshabilita el guardado con lo mismo con lo que la API responde
-400. Fusionarlas en una tabla sembrada obligaría a decidir qué pasa con las
-palabras clave de una categoría renombrada, y a un backfill cada vez que el
-catálogo cambia. **`movimientos.categoria` sigue siendo texto y no es una FK**:
-un movimiento guarda cómo quedó categorizado, que es información del pasado, así
+400. **`movimientos.categoria` sigue siendo texto y no es una FK**: un
+movimiento guarda cómo quedó categorizado, que es información del pasado, así
 que un renombre no reescribe la historia y un borrado no se lleva nada puesto.
 
-**El parser reconoce las dos.** `categorizar(texto, categoriasPropias)` matchea
-las del usuario **por su nombre**, que es lo único que se sabe de ellas, y
-**antes que el catálogo**, porque él las nombró. Entre dos nombres propios gana
-el más largo, o "Transporte público" sería inalcanzable teniendo "Transporte".
-Por eso `POST /movimientos` y `PATCH /movimientos/:id` las cargan antes de
-parsear o de validar; si esa lectura falla, el alta **sigue** con el catálogo
-solo, porque perder el movimiento entero por una lista auxiliar es peor.
-`POST /movimientos/parsear` no las carga: no pide sesión.
+**El catálogo fijo con palabras clave se deprecó** (20-dic-2026). Hasta entonces
+`categorias.js` adivinaba la categoría a partir del item ("uber" → Transporte),
+y servía para que la app recién instalada mostrara algo. Se fue porque las
+categorías son del usuario: ofrecerle siete que él no creó contradice eso, y
+ninguna de las dos mitades se podía fusionar con la otra sin decidir qué pasa
+con las palabras clave de una categoría renombrada y sin un backfill cada vez
+que el catálogo cambiara. Lo que quedó es `CATEGORIAS_HEREDADAS`, los siete
+nombres **y nada más que para pintar el pasado**: los movimientos registrados
+antes siguen diciendo "Transporte" y `packages/ui` les sigue dando su color y su
+emoji. No son opciones y **`esCategoriaValida` las rechaza**, así que no se
+puede volver a guardar una.
+
+**El parser reconoce los nombres del usuario.**
+`categorizar(texto, categoriasPropias)` los matchea **por su nombre**, que es lo
+único que se sabe de ellas: él las nombró, no les dio palabras clave. Entre dos
+gana el de nombre más largo, o "Transporte público" sería inalcanzable teniendo
+"Transporte". **Sin esa lista no adivina nada**, y eso es lo esperado: la
+capacidad nace apagada y la lista vacía, así que hasta la primera categoría todo
+cae en "Sin categoría". Por eso `POST /movimientos`, `PATCH /movimientos/:id`,
+`POST /recurrencias` y `PATCH /recurrencias/:id` cargan las categorías antes de
+parsear o de validar; si esa lectura falla, el alta **sigue** sin categoría,
+porque perder el movimiento entero por una lista auxiliar es peor.
+`POST /movimientos/parsear` no las carga: no pide sesión, así que todo lo que
+parsea queda en "Sin categoría" aunque la línea traiga una categoría escrita.
 
 `ediciones.js` hace lo propio para la edición a mano de un movimiento: qué
 campos se pueden corregir, sus topes, y qué queda marcado como editado.
@@ -90,8 +101,11 @@ De ahí salen, generados, dos archivos que **nunca se editan a mano**:
 - `mobile/global.css` → `npm run tokens:css` (lo verifica `tokens:css:check`)
 - las clases de `mobile/tailwind.config.js`, que lee los tokens directo
 
-El catálogo de categorías no vive acá: está en `@saldai/core` y `packages/ui`
-solo le asigna color y emoji, así una categoría nueva no puede quedar a medias.
+Acá vive el color y el emoji de los nombres del catálogo viejo
+(`CATEGORIAS_HEREDADAS` de `@saldai/core`), que es lo único que todavía los
+necesita: los movimientos de antes. Las categorías del usuario traen su propio
+emoji, y quien las dibuja lo resuelve con `emojiDeCategoria`, en
+`mobile/features/categorias/`: sin eso, una categoría suya caía al comodín 💸.
 
 ### `api`
 
@@ -289,7 +303,9 @@ de la rama desde la interfaz de GitHub.
 - **El `CHANGELOG.md` solo se agrega**: nunca se modifica ni se borra una
   entrada existente, ni se reescriben fechas. Un conflicto contra
   `development` tiene que resolverse quedando solo líneas `+`. El formato está
-  más abajo, en "Changelogs".
+  más abajo, en "Changelogs". La regla es sobre **lo que queda mergeado**: una
+  entrada escrita en un PR todavía abierto se puede corregir o sacar, porque es
+  parte del cambio que se está proponiendo y nadie la leyó todavía.
 - **Un fix visual va al componente o al token**, no a la pantalla. Si aplica a
   más de una pantalla, va al componente compartido o a `packages/ui/tokens.js`;
   si aplica a una sola, se arregla ahí pero consumiendo un token que ya existe,
@@ -342,7 +358,7 @@ y un segundo encabezado en medio del archivo. Se reordenó una vez, en el PR #71
 y por pedido explícito, usando las fechas que ya estaban escritas (coinciden con
 el historial de git, no se inventó ninguna) y sin reescribir el texto de ninguna
 entrada. **Esa fue la excepción, no el precedente**: de ahí en adelante vale la
-regla de siempre, una entrada ya escrita no se toca.
+regla de siempre, una entrada ya mergeada no se toca.
 
 ---
 

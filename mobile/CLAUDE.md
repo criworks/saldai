@@ -56,13 +56,14 @@ app/                        # Rutas (Expo Router)
   (tabs)/configuraciones.tsx
   (tabs)/capacidades.tsx    # General > Capacidades: los switches de las funciones
   (tabs)/recurrencias.tsx   # La lista de planes de recurrencia (se entra desde Capacidades)
-  (tabs)/capacidad-categorias.tsx # Las categorías del usuario: listar y crear
+  (tabs)/capacidad-categorias.tsx # Las categorías del usuario: la vista completa
   (tabs)/capacidad-metodos.tsx    # Ídem. El prefijo evita chocar con la pestaña categorias
   (tabs)/recurrencia.tsx    # Un plan, con la forma de un movimiento
   (tabs)/movimiento.tsx     # Un movimiento: por confirmar o registrado
   (tabs)/cuenta.tsx
   playground.tsx            # Pruebas de UI (solo en dev con mocks)
 features/movimientos/            # Estado, componentes y llamadas de movimientos
+features/categorias/        # Las categorías del usuario: la fila, el modal y sus llamadas
 features/recurrencias/      # Planes, propuestas pendientes y confirmación
 features/auth/              # Lo mismo para la sesión
 components/ui/              # Solo primitivos sin dominio
@@ -75,11 +76,22 @@ scripts/                    # Generador y verificador de global.css y de Tailwin
 
 Cada feature expone su superficie en un `index.ts` y las pantallas importan solo
 eso: así reacomodar una feature por dentro no toca las rutas. No importar desde
-los archivos internos de una feature.
+los archivos internos de una feature. **Un componente va en la feature de la que
+habla**, no en la que lo abrió primero: `CampoDeCategoria` vivía en
+`features/movimientos/` porque nació con el selector de la captura, y mientras
+estuvo ahí el modal de categorías no se podía escribir sin que las dos features
+se importaran entre sí.
 
 En `components/ui/` van solo los primitivos sin dominio (`Alert`, `Input`,
 `BotonLimpiar`, `MenuItem`, `button`, `text`…). Un componente que lee un
 contexto de movimientos pertenece a `features/movimientos/componentes/`.
+
+**Los modales suben desde abajo y todos comparten `ModalInferior`**: la hoja, el
+fondo y el tocar-fuera-para-cerrar están ahí una sola vez. `ConfirmationModal`
+—icono, frase y un botón— y `ModalDeCategorias` se arman arriba de ella. Va por
+un `Portal` porque un modal abierto desde dentro de un `ScrollView` o de algo
+que se anima con el teclado hereda esas transformaciones y queda a medio
+dibujar.
 
 Dentro de `features/movimientos/` hay tres archivos que son del dominio y no de
 una pantalla, y están ahí porque antes estaban copiados en cada una:
@@ -99,6 +111,16 @@ una pantalla, y están ahí porque antes estaban copiados en cada una:
   quedan montadas, así que sin el foco un tap llega también a la otra —y el
   tacho terminaba un plan que nadie estaba mirando—; y sin el ref el check
   guardaría el borrador del primer render.
+
+**La flecha de volver del footer también sale de la ruta.** Hay tres grupos:
+`zona-horaria` y `capacidades` vuelven a configuraciones, que es de donde se
+entra; `movimiento` y `recurrencia` hacen `goBack()`; y las páginas de una
+capacidad (`capacidad-categorias`, `capacidad-metodos`) hacen `goBack()`
+también, **y no navegan a un lugar fijo**, porque a Categorías se llega desde
+Capacidades y además desde el `+` del selector de la captura: mandarla a
+configuraciones perdería el movimiento que está esperando. Esas dos páginas
+tampoco llevan la fila de filtros del mes ni el `+` de la derecha, igual que
+`capacidades`.
 
 Los tests viven en `__tests__/` al lado de lo que prueban.
 
@@ -247,6 +269,20 @@ función pedía publicar una versión nueva en las stores. Ese archivo ya no exi
 
 El default de categorías y métodos sigue siendo apagado, y por dentro todo
 sigue funcionando: la API guarda la categoría igual. **No prenderlas de paso.**
+Con categorías apagada la app es la puerta de entrada que se pensó: el usuario
+registra montos y todo queda en "Sin categoría", porque desde que el catálogo
+fijo se deprecó no hay ninguna categoría hasta que él la cree.
+
+**El `+` del selector de la captura abre `ModalDeCategorias`**, que sube con la
+fila nueva ya abierta y deja la categoría creada elegida en el movimiento. **Es
+un modal y no una pantalla a propósito**: el movimiento se está escribiendo, y
+navegar lo saca de la vista; además el nombre vuelve por un callback y no hay
+que inventar cómo mandarle algo a la pantalla anterior, que con `goBack()` no se
+puede. Las categorías que ya existen se listan ahí **en solo lectura**, para no
+crear una repetida: editarlas y borrarlas sigue siendo cosa de la vista
+completa, porque un tacho encima de un movimiento a medias y con el teclado
+arriba es un borrado a ciegas. Los dos usan la misma `CampoDeCategoria`, así que
+escribir una categoría se siente igual por los dos lados.
 
 **Recurrencias es la excepción y nace en `activo: true`**: la función ya estaba
 en uso cuando se le agregó el flag, así que un default apagado se la habría
@@ -319,9 +355,15 @@ spacing y radios igual: la escala está en los tokens.
 Para cambiar un color: cambiarlo en `packages/ui/tokens.js`, correr
 `npm run tokens:css` desde la raíz y commitear `mobile/global.css`.
 
-Cada categoría tiene su color y su emoji en los tokens (`COLORES_CAT`,
-`EMOJIS_CAT`, `categoryColor`, `categoryEmoji`). Para un color translúcido,
-`withAlpha`, no un `rgba(...)` a mano.
+Los tokens solo tienen el color y el emoji de los nombres del catálogo viejo
+(`COLORES_CAT`, `EMOJIS_CAT`, `categoryColor`, `categoryEmoji`), que es lo que
+queda guardado en los movimientos de antes. **Una categoría del usuario trae el
+suyo**, así que para dibujar una va `emojiDeCategoria(nombre, categoriasPropias)`
+de `features/categorias`, nunca `categoryEmoji` a secas: con eso, cualquier
+categoría que él haya creado se dibujaba con el comodín 💸. Lo usan el selector
+de la captura, las burbujas del filtro del mes y la fila del listado; `ExpenseItem`
+lo recibe ya resuelto por prop, para que la fila se pueda dibujar sin consultas.
+Para un color translúcido, `withAlpha`, no un `rgba(...)` a mano.
 
 Un fix visual que aplica a más de una pantalla va al componente compartido o al
 token; uno que aplica a una sola se arregla ahí, pero consumiendo un token que

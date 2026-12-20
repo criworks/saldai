@@ -225,9 +225,8 @@ function rutasDeMovimientos({ zona, limites }) {
     const id = validarId(req.params.id)
     if (!id.ok) return errorDeEntrada(res, id.errores)
 
-    // Lo mismo que en el alta: una categoría del usuario es tan válida como una
-    // del catálogo, y sin la lista corregir a mano una categoría propia daría
-    // "tiene que ser una de" con el catálogo entero y sin la que él creó.
+    // Lo mismo que en el alta: las únicas categorías válidas son las del
+    // usuario, así que sin la lista no se puede corregir ninguna a mano.
     const { data: propias } = await repositorioDeCategorias(req.token).listar()
     const cambio = validarCambioDeMovimiento(req.body, {
       categoriasPropias: (propias ?? []).map((categoria) => categoria.nombre),

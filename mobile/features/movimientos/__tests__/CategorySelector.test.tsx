@@ -3,14 +3,34 @@ import React, { useState } from 'react'
 
 import { CategorySelector, estadoDeCategoria } from '../componentes/CategorySelector'
 
+/**
+ * Las categorías del usuario. El selector ya no conoce ninguna: el catálogo
+ * fijo se deprecó, así que muestra exactamente lo que le pasan.
+ */
+const CATEGORIAS = [
+  { id: '1', nombre: 'Transporte', emoji: '🚌', creada_en: '2026-01-01T00:00:00.000Z' },
+  { id: '2', nombre: 'Mercado', emoji: '🛒', creada_en: '2026-01-02T00:00:00.000Z' },
+  { id: '3', nombre: 'Ocio', emoji: '☕️', creada_en: '2026-01-03T00:00:00.000Z' },
+]
+
 /** El selector con el estado que en la pantalla vive en useMovimientoMutation. */
-function ConEstado({ inferida }: { inferida: string }) {
+function ConEstado({
+  inferida,
+  categorias = CATEGORIAS,
+  onNuevaCategoria,
+}: {
+  inferida: string
+  categorias?: typeof CATEGORIAS
+  onNuevaCategoria?: () => void
+}) {
   const [elegida, setElegida] = useState('')
   return (
     <CategorySelector
+      categorias={categorias}
       selectedCategory={elegida}
       inferredCategory={inferida}
       onSelectCategory={setElegida}
+      onNuevaCategoria={onNuevaCategoria}
     />
   )
 }
@@ -55,11 +75,41 @@ test('tocar la confirmada la suelta y vuelve la sugerencia', () => {
   expect(screen.getByLabelText('Transporte, sugerida')).toBeTruthy()
 })
 
-test('el botón + quita la elección', () => {
-  render(<ConEstado inferida="Transporte" />)
-  fireEvent.press(screen.getByTestId('categoria-Mercado'))
-  fireEvent.press(screen.getByLabelText('Quitar categoría elegida'))
+test('el + lleva a crear una categoría', () => {
+  // Antes este botón limpiaba la elección. Eso lo hace tocar la burbuja
+  // confirmada, que es el test de arriba, así que el `+` quedó para lo que
+  // dibuja: agregar una categoría sin perder el movimiento a medias.
+  const aCrear = jest.fn()
+  render(<ConEstado inferida="Transporte" onNuevaCategoria={aCrear} />)
 
-  expect(seleccionada('Mercado')).toBe(false)
-  expect(screen.getByLabelText('Transporte, sugerida')).toBeTruthy()
+  fireEvent.press(screen.getByLabelText('Nueva categoría'))
+
+  expect(aCrear).toHaveBeenCalled()
+})
+
+test('sin a dónde ir el + no se dibuja', () => {
+  // Es el caso del playground: dibuja el selector suelto, sin navegador.
+  render(<ConEstado inferida="Transporte" />)
+
+  expect(screen.queryByLabelText('Nueva categoría')).toBeNull()
+})
+
+test('cada burbuja lleva el emoji que el usuario le puso', () => {
+  // No sale del catálogo: una categoría del usuario que se llame igual que una
+  // de las viejas igual se dibuja con su propio icono.
+  render(<ConEstado inferida="" />)
+
+  expect(screen.getByTestId('categoria-Ocio')).toHaveTextContent('☕️')
+  expect(screen.getByTestId('categoria-Transporte')).toHaveTextContent('🚌')
+})
+
+test('sin categorías creadas no hay ninguna burbuja', () => {
+  // Es el estado con el que entra alguien que recién prendió la capacidad: no
+  // hay nada que ofrecer, porque la app ya no trae categorías propias.
+  const aCrear = jest.fn()
+  render(<ConEstado inferida="" categorias={[]} onNuevaCategoria={aCrear} />)
+
+  expect(screen.queryByTestId('categoria-Ocio')).toBeNull()
+  // El `+` sí, que es lo único que se puede hacer desde ahí.
+  expect(screen.getByLabelText('Nueva categoría')).toBeTruthy()
 })

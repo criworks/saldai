@@ -13,7 +13,7 @@
  * que anotar qué campos ya no se pueden volver a derivar (`editados`).
  */
 
-const { TODAS_LAS_CATEGORIAS, SIN_CATEGORIA } = require('./categorias')
+const { SIN_CATEGORIA, esCategoriaValida } = require('./categorias')
 const { esMetodoValido } = require('./metodos')
 const { formatearMonto } = require('./dinero')
 
@@ -99,8 +99,10 @@ function validarCambioDeMovimiento(cambio, opciones = {}) {
   }
 
   if ('categoria' in cambio) {
-    const validas = [...TODAS_LAS_CATEGORIAS, ...categoriasPropias]
-    if (!validas.includes(cambio.categoria)) {
+    // Las del catálogo viejo ya no valen: un movimiento que las tenga se puede
+    // mirar, pero corregirle la categoría es elegir una de las del usuario.
+    if (!esCategoriaValida(cambio.categoria, categoriasPropias)) {
+      const validas = [SIN_CATEGORIA, ...categoriasPropias]
       errores.push(`El campo 'categoria' tiene que ser una de: ${validas.join(', ')}`)
     } else {
       campos.categoria = cambio.categoria

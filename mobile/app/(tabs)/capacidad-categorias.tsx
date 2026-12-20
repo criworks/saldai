@@ -8,8 +8,12 @@ import { Alert } from '@/components/ui/Alert';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { Switch } from '@/components/ui/Switch';
 import { colors } from '@/constants/theme';
-import { FilaDeCategoria, useCategorias } from '@/features/categorias';
-import { CampoDeCategoria, EMOJI_POR_DEFECTO } from '@/features/movimientos';
+import {
+  CampoDeCategoria,
+  EMOJI_POR_DEFECTO,
+  FilaDeCategoria,
+  useCategorias,
+} from '@/features/categorias';
 import { usePreferencias } from '@/features/perfil';
 
 /** Lo que se está escribiendo. `id` en `null` es una categoría nueva. */
@@ -44,6 +48,10 @@ const MUESTRA = ['☕', '🏠', '🛒', '💳'];
  * entero: lo escrito en la fila no es la categoría, es una propuesta de
  * cambio, y cerrarla sin guardar no puede dejar la categoría peor de lo que
  * estaba.
+ *
+ * **Crear una categoría sin salir de la captura va por otro lado**: el `+` del
+ * selector abre `ModalDeCategorias`, que reusa esta misma fila. Esta pantalla
+ * es la vista completa, la única desde donde se editan y se borran.
  */
 export default function CapacidadCategoriasScreen() {
   const { categoriasVisibles, guardar, guardando } = usePreferencias();
