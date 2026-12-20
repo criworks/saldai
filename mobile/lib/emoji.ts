@@ -6,4 +6,4 @@
  * más barato que mantener dos copias de los rangos Unicode, que es lo que
  * había.
  */
-export { esSoloEmoji, soloElPrimerEmoji } from '@saldai/core'
+export { esSoloEmoji, soloElUltimoEmoji } from '@saldai/core'

@@ -3,7 +3,7 @@ import React, { useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { Input } from '@/components/ui/Input';
 import { colors } from '@/constants/theme';
-import { soloElPrimerEmoji } from '@/lib/emoji';
+import { soloElUltimoEmoji } from '@/lib/emoji';
 
 /** El icono con el que nace una categoría, hasta que el usuario elija otro. */
 export const EMOJI_POR_DEFECTO = '💸';
@@ -109,7 +109,7 @@ export function CampoDeCategoria({
           ref={campoDeEmoji}
           variante="sin-fondo"
           value={emoji}
-          onChangeText={(texto) => onEmoji(soloElPrimerEmoji(texto) || emoji)}
+          onChangeText={(texto) => onEmoji(soloElUltimoEmoji(texto) || emoji)}
           onFocus={() => setEligiendoEmoji(true)}
           onBlur={() => setEligiendoEmoji(false)}
           // No es un campo de texto para quien lo mira: sin caret y centrado se

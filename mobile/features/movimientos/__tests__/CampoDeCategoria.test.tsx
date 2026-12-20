@@ -34,14 +34,15 @@ test('escribir una letra en el emoji deja el que había', () => {
   expect(onEmoji).toHaveBeenCalledWith('\u{1F3E0}')
 })
 
-test('de varios emojis se queda el primero', () => {
-  // El icono de una categoría es uno: pegar tres desde el portapapeles deja el
-  // primero y no los tres pegados.
+test('de varios emojis se queda el último', () => {
+  // El icono es uno, pero el teclado de emojis agrega al final: tocar un
+  // segundo emoji deja los dos en el texto, y el que la persona eligió es el
+  // último. Quedándose con el primero, el icono no cambiaba nunca.
   const { getByTestId, onEmoji } = montar()
 
   fireEvent.changeText(getByTestId('campo-de-categoria-emoji'), '🏠🛒🚌')
 
-  expect(onEmoji).toHaveBeenCalledWith('🏠')
+  expect(onEmoji).toHaveBeenCalledWith('🚌')
 })
 
 test('el nombre pasa tal cual, sin filtrar', () => {
