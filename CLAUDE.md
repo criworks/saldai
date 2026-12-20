@@ -58,18 +58,20 @@ el catálogo fijo con sus palabras clave, y es lo que el parser usa para
 `public.categorias` son las que **el usuario declaró**, y son las que la app
 lista y pinta; sus reglas de nombre e icono están en `categorias-propias.js`,
 porque la app deshabilita el guardado con lo mismo con lo que la API responde
-400. **El parser también las reconoce**: `categorizar(texto, categoriasPropias)`
-las matchea **por su nombre**, que es lo único que se sabe de ellas, y
-**antes que el catálogo**, porque el usuario las nombró. Entre dos nombres
-propios gana el más largo, o "Transporte público" sería inalcanzable teniendo
-"Transporte". Por eso `POST /movimientos` y `PATCH /movimientos/:id` las cargan
-antes de parsear o validar; si esa lectura falla, el alta **sigue** con el
-catálogo solo, porque perder el movimiento entero por una lista auxiliar es
-peor. `POST /movimientos/parsear` no las carga: no pide sesión. Fusionarlas en una tabla sembrada obligaría a decidir qué pasa con las
+400. Fusionarlas en una tabla sembrada obligaría a decidir qué pasa con las
 palabras clave de una categoría renombrada, y a un backfill cada vez que el
 catálogo cambia. **`movimientos.categoria` sigue siendo texto y no es una FK**:
 un movimiento guarda cómo quedó categorizado, que es información del pasado, así
 que un renombre no reescribe la historia y un borrado no se lleva nada puesto.
+
+**El parser reconoce las dos.** `categorizar(texto, categoriasPropias)` matchea
+las del usuario **por su nombre**, que es lo único que se sabe de ellas, y
+**antes que el catálogo**, porque él las nombró. Entre dos nombres propios gana
+el más largo, o "Transporte público" sería inalcanzable teniendo "Transporte".
+Por eso `POST /movimientos` y `PATCH /movimientos/:id` las cargan antes de
+parsear o de validar; si esa lectura falla, el alta **sigue** con el catálogo
+solo, porque perder el movimiento entero por una lista auxiliar es peor.
+`POST /movimientos/parsear` no las carga: no pide sesión.
 
 `ediciones.js` hace lo propio para la edición a mano de un movimiento: qué
 campos se pueden corregir, sus topes, y qué queda marcado como editado.
