@@ -77,6 +77,15 @@ export function GradientFooter(props: BottomTabBarProps) {
   // navegación que tiene sentido es salir.
   const esPantallaDeAjuste = routeName === 'zona-horaria' || routeName === 'capacidades';
   /*
+    La página de una capacidad. También lleva flecha, pero la suya **vuelve a
+    donde se entró** y no a configuraciones: a Categorías se llega desde
+    Capacidades y también desde el `+` del selector de la captura, y en ese
+    segundo caso hay un movimiento a medias esperando. Mandarlo a
+    configuraciones lo perdería.
+  */
+  const esPaginaDeCapacidad =
+    routeName === 'capacidad-categorias' || routeName === 'capacidad-metodos';
+  /*
     La vista de un movimiento o de un plan: la barra cambia de significado
     entera. A la
     izquierda, volver sin guardar; a la derecha, descartar y aceptar. Qué hacen
@@ -142,7 +151,7 @@ export function GradientFooter(props: BottomTabBarProps) {
       )}
 
       {/* Filters Row (Centrado) */}
-      {!isConfiguracionesActive && !isCapturaActive && !isCuentaActive && !esPantallaDeAjuste && !esMovimiento && (
+      {!isConfiguracionesActive && !isCapturaActive && !isCuentaActive && !esPantallaDeAjuste && !esPaginaDeCapacidad && !esMovimiento && (
         <View className="flex-row justify-center items-center w-full mb-sm gap-sm">
           <Pressable
             className={`rounded-full px-md py-sm active:opacity-80 ${isEnCursoActive ? 'bg-secondary' : 'bg-transparent'}`}
@@ -183,13 +192,19 @@ export function GradientFooter(props: BottomTabBarProps) {
       <View className="flex-row justify-between items-center w-full">
         
         {/* Nav Group (Izquierda) */}
-        {esPantallaDeAjuste || esMovimiento ? (
+        {esPantallaDeAjuste || esPaginaDeCapacidad || esMovimiento ? (
           <Pressable
             className="w-4xl h-4xl items-center justify-center rounded-full active:opacity-80"
             accessibilityRole="button"
-            accessibilityLabel={esMovimiento ? 'Volver sin guardar' : 'Volver a configuraciones'}
-            onPress={() =>
+            accessibilityLabel={
               esMovimiento
+                ? 'Volver sin guardar'
+                : esPaginaDeCapacidad
+                  ? 'Volver'
+                  : 'Volver a configuraciones'
+            }
+            onPress={() =>
+              esMovimiento || esPaginaDeCapacidad
                 ? props.navigation.goBack()
                 : props.navigation.navigate('configuraciones')
             }
@@ -258,7 +273,7 @@ export function GradientFooter(props: BottomTabBarProps) {
               <Check size={24} className="text-primary-foreground" weight="bold" />
             </Pressable>
           </View>
-        ) : esPantallaDeAjuste ? null : isCapturaActive ? (
+        ) : esPantallaDeAjuste || esPaginaDeCapacidad ? null : isCapturaActive ? (
           <Pressable
             className="bg-primary rounded-full items-center justify-center active:opacity-80 px-8 py-3"
             onPress={() => DeviceEventEmitter.emit('submitCaptura')}

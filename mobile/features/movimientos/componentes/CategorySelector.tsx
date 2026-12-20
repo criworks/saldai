@@ -20,6 +20,11 @@ interface CategorySelectorProps {
    * atenuada mientras no haya una confirmada, y un tap sobre ella la confirma.
    */
   inferredCategory?: string;
+  /**
+   * El `+`: lleva a crear una categoría nueva. Sin esto el botón no se dibuja,
+   * que es lo que necesita el playground, donde no hay a dónde navegar.
+   */
+  onNuevaCategoria?: () => void;
 }
 
 /** Cómo se ve cada burbuja: confirmada, sugerida por el parser o ninguna. */
@@ -50,18 +55,27 @@ export function CategorySelector({
   selectedCategory,
   onSelectCategory,
   inferredCategory,
+  onNuevaCategoria,
 }: CategorySelectorProps) {
   return (
     <View className="flex-row items-center justify-end mb-xl">
-      {/* Limpia la elección: vuelve a mandar la sugerencia del parser. */}
-      <Pressable
-        className="bg-secondary rounded-full items-center justify-center w-xxl h-xxl mr-md active:opacity-80"
-        onPress={() => onSelectCategory('')}
-        accessibilityRole="button"
-        accessibilityLabel="Quitar categoría elegida"
-      >
-        <Plus size={16} color={colors.textMuted} />
-      </Pressable>
+      {/*
+        Agrega una categoría sin perder el movimiento que se está escribiendo.
+        Antes este botón limpiaba la elección; eso lo hace tocar la burbuja
+        confirmada, que ya la suelta y devuelve la sugerencia del parser, así
+        que no se perdió nada y el `+` significa lo que dibuja.
+      */}
+      {!!onNuevaCategoria && (
+        <Pressable
+          className="bg-secondary rounded-full items-center justify-center w-xxl h-xxl mr-md active:opacity-80"
+          onPress={onNuevaCategoria}
+          accessibilityRole="button"
+          accessibilityLabel="Nueva categoría"
+          testID="categoria-nueva"
+        >
+          <Plus size={16} color={colors.textMuted} />
+        </Pressable>
+      )}
 
       <ScrollView
         horizontal

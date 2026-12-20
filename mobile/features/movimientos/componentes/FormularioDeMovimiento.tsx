@@ -6,10 +6,10 @@ import { ActivityIndicator, Keyboard, Pressable, Text, TextInput, View } from 'r
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useFocusEffect } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { Input } from '@/components/ui/Input'
 import { colors, LARGO_MAXIMO_NOTAS } from '@/constants/theme'
-import { useCategorias } from '@/features/categorias'
+import { useCategorias, useCategoriaRecienCreada } from '@/features/categorias'
 import { usePreferencias } from '@/features/perfil'
 import { CategorySelector } from './CategorySelector'
 import { PaymentMethodSelector } from './PaymentMethodSelector'
@@ -92,6 +92,9 @@ export function FormularioDeMovimiento({
   // que el selector siga siendo dibujable suelto —el playground lo monta con
   // una lista a mano— y no haga un pedido por cada vez que se renderiza.
   const { categorias } = useCategorias()
+  // Al volver de crear una categoría, queda elegida sin tocar nada más del
+  // borrador: el movimiento estaba a medias y por eso se fue a crearla.
+  useCategoriaRecienCreada((categoria) => onCambiar({ categoria }))
 
   const montoRef = useRef<TextInput>(null)
   const descripcionRef = useRef<TextInput>(null)
@@ -221,6 +224,9 @@ export function FormularioDeMovimiento({
               {categoriasVisibles && (
                 <CategorySelector
                   categorias={categorias}
+                  onNuevaCategoria={() =>
+                    router.push({ pathname: '/capacidad-categorias', params: { nueva: '1' } })
+                  }
                   selectedCategory={valores.categoria}
                   inferredCategory={categoriaInferida}
                   onSelectCategory={(categoria) => onCambiar({ categoria })}

@@ -100,6 +100,16 @@ una pantalla, y están ahí porque antes estaban copiados en cada una:
   tacho terminaba un plan que nadie estaba mirando—; y sin el ref el check
   guardaría el borrador del primer render.
 
+**La flecha de volver del footer también sale de la ruta.** Hay tres grupos:
+`zona-horaria` y `capacidades` vuelven a configuraciones, que es de donde se
+entra; `movimiento` y `recurrencia` hacen `goBack()`; y las páginas de una
+capacidad (`capacidad-categorias`, `capacidad-metodos`) hacen `goBack()`
+también, **y no navegan a un lugar fijo**, porque a Categorías se llega desde
+Capacidades y además desde el `+` del selector de la captura: mandarla a
+configuraciones perdería el movimiento que está esperando. Esas dos páginas
+tampoco llevan la fila de filtros del mes ni el `+` de la derecha, igual que
+`capacidades`.
+
 Los tests viven en `__tests__/` al lado de lo que prueban.
 
 ---
@@ -250,6 +260,17 @@ sigue funcionando: la API guarda la categoría igual. **No prenderlas de paso.**
 Con categorías apagada la app es la puerta de entrada que se pensó: el usuario
 registra montos y todo queda en "Sin categoría", porque desde que el catálogo
 fijo se deprecó no hay ninguna categoría hasta que él la cree.
+
+**El `+` del selector de la captura lleva a crear una categoría** y vuelve con
+ella elegida, sin perder el movimiento a medias. El nombre viaja por el buzón de
+`features/categorias/categoriaRecienCreada.ts` y **no por los params**: la
+flecha de volver es un `goBack()`, que devuelve la pantalla anterior tal como
+quedó y no admite mandarle nada, y un evento tampoco sirve porque se emite
+mientras la pantalla del movimiento no está en foco. La pantalla de categorías
+deja el nombre solo si entró con `nueva=1`, y el primer formulario que vuelve al
+foco se lo lleva y vacía el buzón; si lo dejara siempre, crear una categoría
+desde Capacidades le cambiaría la categoría al próximo movimiento que se
+escriba.
 
 **Recurrencias es la excepción y nace en `activo: true`**: la función ya estaba
 en uso cuando se le agregó el flag, así que un default apagado se la habría
