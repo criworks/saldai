@@ -45,51 +45,75 @@ function esSoloEmoji(texto) {
 }
 
 /**
- * Deja pasar solo el primer emoji de lo que se escribió, y nada si no hay
+ * Deja pasar solo el último emoji de lo que se escribió, y nada si no hay
  * ninguno.
  *
  * Se filtra en vez de rechazar porque el teclado del sistema no se puede
  * limitar a emojis: el usuario puede escribir una letra, y lo que tiene que
  * pasar entonces es que el campo no se mueva, no que aparezca un error.
  *
- * Toma el primero y no todos porque el icono de una categoría es uno: pegar
- * tres emojis desde el portapapeles deja el primero. Un emoji compuesto
- * (familia, bandera, tono de piel) es varios code point unidos por ZWJ o por un
- * selector, así que se toma el grupo entero y no su primera pieza, que sería
- * otro emoji distinto.
+ * **El último y no el primero**: el campo muestra un icono, pero el teclado de
+ * emojis va agregando al final, así que tocar un segundo emoji deja los dos en
+ * el texto. Quedándose con el primero, el icono no cambiaba nunca después de la
+ * primera elección y el usuario tenía que borrar para corregir. Pegar tres
+ * emojis desde el portapapeles deja el tercero por la misma razón: el último
+ * que entró es el que la persona eligió.
+ *
+ * Un emoji compuesto (familia, bandera, tono de piel) es varios code point
+ * unidos por ZWJ o por un selector, así que se toma el grupo entero y no su
+ * última pieza, que sería otro emoji distinto.
  */
-function soloElPrimerEmoji(texto) {
-  const caracteres = [...(texto ?? '')]
-  const inicio = caracteres.findIndex((c) => {
-    const punto = c.codePointAt(0)
-    // El ZWJ, el selector de variación y el tono de piel no empiezan un emoji:
-    // modifican el anterior.
-    return punto !== undefined && esCodePointDeEmoji(punto) && !esModificador(punto)
-  })
-  if (inicio === -1) return ''
+function soloElUltimoEmoji(texto) {
+  const grupos = gruposDeEmoji(texto)
+  return grupos.length > 0 ? grupos[grupos.length - 1] : ''
+}
 
-  let fin = inicio + 1
-  while (fin < caracteres.length) {
-    const punto = caracteres[fin].codePointAt(0)
-    if (punto === undefined) break
-    if (esModificador(punto)) {
-      fin += 1
+/**
+ * Parte lo escrito en emojis completos, descartando todo lo que no lo sea.
+ *
+ * Un "grupo" es un emoji tal como lo ve la persona: el code point que lo
+ * empieza más los modificadores y las piezas unidas con ZWJ que vengan atrás.
+ */
+function gruposDeEmoji(texto) {
+  const caracteres = [...(texto ?? '')]
+  const grupos = []
+  let i = 0
+
+  while (i < caracteres.length) {
+    const punto = caracteres[i].codePointAt(0)
+    // El ZWJ, el selector de variación y el tono de piel no empiezan un emoji:
+    // modifican el anterior. Y lo que no es emoji no abre grupo.
+    if (punto === undefined || !esCodePointDeEmoji(punto) || esModificador(punto)) {
+      i += 1
       continue
     }
-    // Después de un ZWJ viene otra pieza del mismo emoji compuesto.
-    const anterior = caracteres[fin - 1].codePointAt(0)
-    if (anterior === 0x200d && esCodePointDeEmoji(punto)) {
-      fin += 1
-      continue
+
+    let fin = i + 1
+    while (fin < caracteres.length) {
+      const siguiente = caracteres[fin].codePointAt(0)
+      if (siguiente === undefined) break
+      if (esModificador(siguiente)) {
+        fin += 1
+        continue
+      }
+      // Después de un ZWJ viene otra pieza del mismo emoji compuesto.
+      const anterior = caracteres[fin - 1].codePointAt(0)
+      if (anterior === 0x200d && esCodePointDeEmoji(siguiente)) {
+        fin += 1
+        continue
+      }
+      break
     }
-    break
+
+    grupos.push(caracteres.slice(i, fin).join(''))
+    i = fin
   }
 
-  return caracteres.slice(inicio, fin).join('')
+  return grupos
 }
 
 function esModificador(punto) {
   return punto === 0x200d || punto === 0xfe0f || punto === 0x20e3 || (punto >= 0x1f3fb && punto <= 0x1f3ff)
 }
 
-module.exports = { esSoloEmoji, soloElPrimerEmoji }
+module.exports = { esSoloEmoji, soloElUltimoEmoji }

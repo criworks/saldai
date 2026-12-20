@@ -25,6 +25,7 @@ del formato; el texto de cada entrada es el original.
 - **El diálogo de confirmación se puede cerrar con un lector de pantalla.** Tocar fuera siempre canceló, pero esa zona no tenía rol ni etiqueta, así que el único botón que se anunciaba era el que confirma.
 - **En Capacidades el chevron volvió al final de la fila**, del lado del switch, en vez de ir pegado al título. Es el paso previo a que cada capacidad tenga su propia página: con todas las filas entrando a algún lado, el chevron deja de ser la marca de la fila distinta y vuelve a donde se lo busca. Vale para cualquier lista de switches que además navegue, no solo para esta pantalla.
 - **A una capacidad apagada se entra igual.** Antes el chevron desaparecía con el switch en off, y eso obligaba a prender la capacidad para poder ver qué tenía guardado y decidir si prenderla.
+- **Al cambiar de emoji queda el último que tocaste.** El campo del icono muestra uno, pero el teclado de emojis agrega al final: tocar un segundo emoji dejaba los dos en el texto y el filtro se quedaba con el primero, así que el icono no cambiaba nunca después de la primera elección y había que borrar para corregir. Ahora gana el último, que es el que la persona acaba de elegir. El espacio sigue siendo para uno solo.
 
 ### Added
 - **Un botón para guardar la categoría**, al final de la fila, además del check del teclado. Sin nombre queda atenuado y no guarda: una categoría sin nombre no se puede listar ni escribir al registrar un movimiento.

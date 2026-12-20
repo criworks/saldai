@@ -89,8 +89,8 @@ export declare function validarCategoriaPropia(
 
 /** `true` si todo lo escrito es emoji y hay al menos un carácter. */
 export declare function esSoloEmoji(texto: string): boolean
-/** Deja pasar solo el primer emoji de lo escrito, y nada si no hay ninguno. */
-export declare function soloElPrimerEmoji(texto: string): string
+/** Deja pasar solo el último emoji de lo escrito, y nada si no hay ninguno. */
+export declare function soloElUltimoEmoji(texto: string): string
 
 // ── Métodos de pago ────────────────────────────────────────────────────────
 
