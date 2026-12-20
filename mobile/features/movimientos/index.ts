@@ -30,7 +30,7 @@ export {
 } from './accionesDeLaBarra'
 export type { ConFecha, SeccionDeDia } from './agrupacion'
 export { editarMovimiento, eliminarMovimiento } from './api'
-export { CampoDeCategoria } from './componentes/CampoDeCategoria'
+export { CampoDeCategoria, EMOJI_POR_DEFECTO } from './componentes/CampoDeCategoria'
 export { CategorySelector } from './componentes/CategorySelector'
 export { FormularioDeMovimiento } from './componentes/FormularioDeMovimiento'
 export type { ValoresDelMovimiento } from './componentes/FormularioDeMovimiento'

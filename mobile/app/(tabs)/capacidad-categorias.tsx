@@ -1,14 +1,23 @@
+import type { CategoriaPropia } from '@saldai/core';
 import { validarCategoriaPropia } from '@saldai/core';
-import { Plus } from 'phosphor-react-native';
+import { Plus, Trash } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Alert } from '@/components/ui/Alert';
+import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { Switch } from '@/components/ui/Switch';
 import { colors } from '@/constants/theme';
 import { FilaDeCategoria, useCategorias } from '@/features/categorias';
-import { CampoDeCategoria } from '@/features/movimientos';
+import { CampoDeCategoria, EMOJI_POR_DEFECTO } from '@/features/movimientos';
 import { usePreferencias } from '@/features/perfil';
+
+/** Lo que se está escribiendo. `id` en `null` es una categoría nueva. */
+interface EnEdicion {
+  id: string | null;
+  emoji: string;
+  nombre: string;
+}
 
 /** Lo que se muestra en la vista vacía: cómo se ve una categoría ya usada. */
 const MUESTRA = ['☕', '🏠', '🛒', '💳'];
@@ -27,29 +36,69 @@ const MUESTRA = ['☕', '🏠', '🛒', '💳'];
  * previo: pedirle al usuario que prenda algo para poder prepararlo lo obliga a
  * mostrarse una función a medio configurar.
  *
- * Renombrar reusa la misma fila con la que se crea, así que confirmar no mueve
- * nada de lugar.
+ * **Editar reusa la misma fila con la que se crea**, así que confirmar no mueve
+ * nada de lugar y no hay dos formas de escribir una categoría según por dónde
+ * se entre. Tocar una guardada la abre ahí mismo.
+ *
+ * **Cancelar una edición devuelve lo que estaba**, incluso el nombre borrado
+ * entero: lo escrito en la fila no es la categoría, es una propuesta de
+ * cambio, y cerrarla sin guardar no puede dejar la categoría peor de lo que
+ * estaba.
  */
 export default function CapacidadCategoriasScreen() {
   const { categoriasVisibles, guardar, guardando } = usePreferencias();
-  const { categorias, cargando, error, crear, creando, errorAlCrear } = useCategorias();
+  const {
+    categorias,
+    cargando,
+    error,
+    crear,
+    creando,
+    errorAlCrear,
+    editar,
+    editando,
+    eliminar,
+    eliminando,
+  } = useCategorias();
 
   // `null` es "no se está escribiendo ninguna". Una categoría a medias no se
   // guarda en ningún lado: si la pantalla se cierra, se pierde, que es lo que
   // el usuario espera de algo que todavía no confirmó.
-  const [nueva, setNueva] = useState<{ emoji: string; nombre: string } | null>(null);
+  const [enEdicion, setEnEdicion] = useState<EnEdicion | null>(null);
+  // La que el usuario pidió borrar y todavía no confirmó en el diálogo.
+  const [porEliminar, setPorEliminar] = useState<CategoriaPropia | null>(null);
 
-  const propuesta = nueva ? validarCategoriaPropia(nueva) : null;
+  const original = enEdicion?.id
+    ? categorias.find((categoria) => categoria.id === enEdicion.id)
+    : undefined;
+  // Comparado contra lo guardado y no contra "el usuario tocó una tecla":
+  // escribir una letra y borrarla deja la categoría igual, y el botón tiene
+  // que volver a ser el tacho.
+  const modificada = !!original
+    && (original.nombre !== enEdicion?.nombre || original.emoji !== enEdicion?.emoji);
 
   async function confirmar() {
+    if (!enEdicion) return;
+
     // Se valida con lo mismo que valida la API, que está en core: escrito dos
     // veces, un día la app dejaría mandar algo que la API rechaza.
-    if (!propuesta?.ok) return;
+    const propuesta = validarCategoriaPropia(enEdicion);
+    if (!propuesta.ok) return;
 
-    await crear(propuesta.valor);
+    if (enEdicion.id) {
+      await editar({ id: enEdicion.id, categoria: propuesta.valor });
+    } else {
+      await crear(propuesta.valor);
+    }
     // Se cierra recién cuando la API respondió: si se cerrara antes y el
     // guardado fallara, lo escrito desaparecería sin dejar nada.
-    setNueva(null);
+    setEnEdicion(null);
+  }
+
+  async function confirmarBorrado() {
+    if (!porEliminar) return;
+    await eliminar(porEliminar.id);
+    setPorEliminar(null);
+    setEnEdicion(null);
   }
 
   return (
@@ -73,7 +122,7 @@ export default function CapacidadCategoriasScreen() {
 
           <View className="flex-row items-center gap-lg">
             <Pressable
-              onPress={() => setNueva({ emoji: '', nombre: '' })}
+              onPress={() => setEnEdicion({ id: null, emoji: EMOJI_POR_DEFECTO, nombre: '' })}
               accessibilityRole="button"
               accessibilityLabel="Nueva categoría"
               testID="nueva-categoria"
@@ -98,27 +147,51 @@ export default function CapacidadCategoriasScreen() {
         </View>
 
         <View className="w-full flex-col pt-xl">
-          {nueva ? (
+          {/* La nueva va arriba de la lista, que es donde se la está escribiendo. */}
+          {enEdicion && !enEdicion.id ? (
             <CampoDeCategoria
-              emoji={nueva.emoji}
-              nombre={nueva.nombre}
-              onEmoji={(emoji) => setNueva((n) => (n ? { ...n, emoji } : n))}
-              onNombre={(nombre) => setNueva((n) => (n ? { ...n, nombre } : n))}
+              emoji={enEdicion.emoji}
+              nombre={enEdicion.nombre}
+              onEmoji={(emoji) => setEnEdicion((e) => (e ? { ...e, emoji } : e))}
+              onNombre={(nombre) => setEnEdicion((e) => (e ? { ...e, nombre } : e))}
               onConfirmar={confirmar}
-              onCancelar={() => setNueva(null)}
+              onCancelar={() => setEnEdicion(null)}
               autoFocus
             />
           ) : null}
 
-          {categorias.map((categoria) => (
-            <FilaDeCategoria
-              key={categoria.id}
-              emoji={categoria.emoji}
-              nombre={categoria.nombre}
-            />
-          ))}
+          {categorias.map((categoria) =>
+            enEdicion?.id === categoria.id ? (
+              // En su lugar, no debajo: la fila que se edita es la misma fila.
+              <CampoDeCategoria
+                key={categoria.id}
+                emoji={enEdicion.emoji}
+                nombre={enEdicion.nombre}
+                onEmoji={(emoji) => setEnEdicion((e) => (e ? { ...e, emoji } : e))}
+                onNombre={(nombre) => setEnEdicion((e) => (e ? { ...e, nombre } : e))}
+                onConfirmar={confirmar}
+                onCancelar={() => setEnEdicion(null)}
+                onEliminar={() => setPorEliminar(categoria)}
+                modificada={modificada}
+                autoFocus
+              />
+            ) : (
+              <FilaDeCategoria
+                key={categoria.id}
+                emoji={categoria.emoji}
+                nombre={categoria.nombre}
+                onPress={() =>
+                  setEnEdicion({
+                    id: categoria.id,
+                    emoji: categoria.emoji,
+                    nombre: categoria.nombre,
+                  })
+                }
+              />
+            )
+          )}
 
-          {cargando || creando ? (
+          {cargando || creando || editando || eliminando ? (
             <View className="w-full items-center pt-xl">
               <ActivityIndicator color={colors.text} />
             </View>
@@ -130,7 +203,7 @@ export default function CapacidadCategoriasScreen() {
             apretándolo. Se esconde en cuanto hay una categoría o se está
             escribiendo una.
           */}
-          {!cargando && categorias.length === 0 && !nueva ? (
+          {!cargando && categorias.length === 0 && !enEdicion ? (
             <View className="w-full flex-col items-center gap-xl pt-sm">
               <View className="w-full flex-col gap-lg opacity-40">
                 <View className="flex-row items-center gap-md">
@@ -164,7 +237,7 @@ export default function CapacidadCategoriasScreen() {
               </Text>
 
               <Pressable
-                onPress={() => setNueva({ emoji: '', nombre: '' })}
+                onPress={() => setEnEdicion({ id: null, emoji: EMOJI_POR_DEFECTO, nombre: '' })}
                 accessibilityRole="button"
                 accessibilityLabel="Nueva categoría"
                 testID="nueva-categoria-vacia"
@@ -177,6 +250,26 @@ export default function CapacidadCategoriasScreen() {
           ) : null}
         </View>
       </ScrollView>
+
+      {/*
+        Borrar una categoría no se deshace y no avisa de otra forma, así que
+        pasa por el diálogo del design system, el mismo de eliminar la cuenta.
+        Dice que los movimientos no se tocan porque "eliminar" al lado de una
+        categoría se lee como borrar lo que está clasificado con ella.
+      */}
+      <ConfirmationModal
+        visible={!!porEliminar}
+        title={
+          <Text className="text-card-foreground text-center font-['Inter'] text-body font-normal leading-[19.6px]">
+            Confirma que vas a eliminar {porEliminar?.nombre}.{'\n'}Tus movimientos no se borran.
+          </Text>
+        }
+        icon={<Trash size={24} color={colors.errorStrong} weight="regular" />}
+        buttonText="Eliminar categoría"
+        buttonVariant="destructive"
+        onConfirm={confirmarBorrado}
+        onCancel={() => setPorEliminar(null)}
+      />
     </SafeAreaView>
   );
 }
