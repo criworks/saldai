@@ -19,15 +19,78 @@ export type Categoria =
   | 'Delivery'
   | 'Transporte'
 
-/** Lo que puede tener un movimiento en el campo categoría. */
-export type CategoriaDeMovimiento = Categoria | 'Sin categoría'
+/**
+ * Lo que puede tener un movimiento en el campo categoría.
+ *
+ * Acepta cualquier texto, y no solo las del catálogo, porque desde que las
+ * categorías las crea el usuario la columna guarda el nombre que él escribió.
+ * El `(string & {})` es lo que deja pasar ese nombre sin perder el
+ * autocompletado de las conocidas, que es para lo que sirve la unión.
+ */
+export type CategoriaDeMovimiento = Categoria | 'Sin categoría' | (string & {})
 
 export declare const CATEGORIAS: Record<Categoria, string[]>
 export declare const NOMBRES_CATEGORIAS: readonly Categoria[]
-export declare const TODAS_LAS_CATEGORIAS: readonly CategoriaDeMovimiento[]
+export declare const TODAS_LAS_CATEGORIAS: readonly (Categoria | 'Sin categoría')[]
 export declare const SIN_CATEGORIA: 'Sin categoría'
-export declare function categorizar(descripcion: string): CategoriaDeMovimiento
-export declare function esCategoriaValida(categoria: unknown): boolean
+export declare function categorizar(
+  descripcion: string,
+  /** Los nombres de las categorías del usuario. Matchean antes que el catálogo. */
+  categoriasPropias?: string[]
+): CategoriaDeMovimiento
+export declare function esCategoriaValida(
+  categoria: unknown,
+  categoriasPropias?: string[]
+): boolean
+
+// ── Categorías propias ─────────────────────────────────────────────────────
+//
+// Las que crea el usuario. No reemplazan al catálogo de arriba: ese sigue
+// siendo lo que el parser usa para adivinar a partir del item escrito.
+
+/** Una categoría del usuario, tal como la devuelve la API. */
+export interface CategoriaPropia {
+  id: string
+  nombre: string
+  emoji: string
+  creada_en: string
+}
+
+/** El cuerpo de `POST /categorias` y de `PATCH /categorias/:id`. */
+export interface NuevaCategoria {
+  nombre: string
+  emoji: string
+}
+
+/** `GET /categorias` */
+export interface CategoriasPropias {
+  ok: true
+  errores: []
+  datos: CategoriaPropia[]
+}
+
+/** `POST /categorias` y `PATCH /categorias/:id` */
+export interface RespuestaDeCategoria {
+  ok: true
+  errores: []
+  datos: CategoriaPropia
+}
+
+export declare const NOMBRE_MAX: number
+export declare const EMOJI_MAX: number
+export declare function normalizarNombreDeCategoria(nombre: unknown): string
+export declare function validarCategoriaPropia(
+  entrada: unknown
+):
+  | { ok: true; errores: []; valor: NuevaCategoria }
+  | { ok: false; errores: string[]; valor: null }
+
+// ── Emoji ──────────────────────────────────────────────────────────────────
+
+/** `true` si todo lo escrito es emoji y hay al menos un carácter. */
+export declare function esSoloEmoji(texto: string): boolean
+/** Deja pasar solo el primer emoji de lo escrito, y nada si no hay ninguno. */
+export declare function soloElPrimerEmoji(texto: string): string
 
 // ── Métodos de pago ────────────────────────────────────────────────────────
 
@@ -124,7 +187,7 @@ export interface ResultadoParseo {
 
 export declare function parsearMovimiento(
   input: string | null | undefined,
-  opciones?: { zona?: string; hoy?: Date }
+  opciones?: { zona?: string; hoy?: Date; categoriasPropias?: string[] }
 ): ResultadoParseo
 
 // ── Registro de un movimiento ──────────────────────────────────────────────
@@ -150,7 +213,7 @@ export declare function esZonaValida(zona: unknown): boolean
  */
 export declare function registrarMovimiento(
   input: string | null | undefined,
-  opciones?: { zona?: string; hoy?: Date }
+  opciones?: { zona?: string; hoy?: Date; categoriasPropias?: string[] }
 ): ResultadoDeRegistro
 
 // ── Edición a mano de un movimiento ────────────────────────────────────────
@@ -191,7 +254,10 @@ export interface ResultadoDeCambio {
  * Valida una edición a mano y la deja lista para guardar. Acá **no corre el
  * parser**: el usuario corrige campos sueltos, no escribe una línea.
  */
-export declare function validarCambioDeMovimiento(cambio: unknown): ResultadoDeCambio
+export declare function validarCambioDeMovimiento(
+  cambio: unknown,
+  opciones?: { categoriasPropias?: string[] }
+): ResultadoDeCambio
 
 /** La unión de lo ya marcado con lo que cambia ahora, sin duplicados. */
 export declare function unirCamposEditados(

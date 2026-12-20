@@ -6,6 +6,7 @@ const helmet = require('helmet')
 
 const { limitadores } = require('./middleware/limites')
 const { manejadorDeErrores, noEncontrado } = require('./middleware/errores')
+const { rutasDeCategorias } = require('./rutas/categorias')
 const { rutasDeMovimientos } = require('./rutas/movimientos')
 const { rutasDePerfil } = require('./rutas/perfil')
 const { rutasDeRecurrencias } = require('./rutas/recurrencias')
@@ -42,6 +43,7 @@ function crearApp({ origenesPermitidos, zona, limites }) {
   // contador, así gastar el cupo de una ruta no corta las otras.
   const limitadoresDePedidos = limitadores(limites)
 
+  app.use('/categorias', rutasDeCategorias({ limites: limitadoresDePedidos }))
   app.use('/movimientos', rutasDeMovimientos({ zona, limites: limitadoresDePedidos }))
   app.use('/perfil', rutasDePerfil({ limites: limitadoresDePedidos }))
   app.use('/recurrencias', rutasDeRecurrencias({ zona, limites: limitadoresDePedidos }))

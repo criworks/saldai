@@ -1,5 +1,6 @@
 // Los tests no hablan con la red ni con Supabase: cada uno declara qué
 // devuelve la API para el caso que está probando.
+jest.mock('./features/categorias/api')
 jest.mock('./features/movimientos/api')
 jest.mock('./features/perfil/api')
 

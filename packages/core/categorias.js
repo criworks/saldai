@@ -69,8 +69,12 @@ const NOMBRES_CATEGORIAS = Object.freeze([...ORDEN_PRIORIDAD])
 /** Todo lo que un movimiento puede tener en el campo categoría. */
 const TODAS_LAS_CATEGORIAS = Object.freeze([...ORDEN_PRIORIDAD, SIN_CATEGORIA])
 
-function esCategoriaValida(categoria) {
-  return TODAS_LAS_CATEGORIAS.includes(categoria)
+/**
+ * `categoriasPropias` son los nombres que el usuario declaró. Sin la lista solo
+ * valen las del catálogo, que es lo que vale donde no hay sesión.
+ */
+function esCategoriaValida(categoria, categoriasPropias = []) {
+  return TODAS_LAS_CATEGORIAS.includes(categoria) || (categoriasPropias ?? []).includes(categoria)
 }
 
 /** Minúsculas y sin acentos, para que "Café" y "cafe" se comparen igual. */
@@ -94,18 +98,49 @@ function escaparRegex(texto) {
  */
 const PATRONES = ORDEN_PRIORIDAD.map(categoria => ({
   categoria,
-  regex: CATEGORIAS[categoria].map(
-    kw => new RegExp(`(^|[^a-z0-9])${escaparRegex(normalizar(kw))}(?:es|s)?($|[^a-z0-9])`)
-  ),
+  regex: CATEGORIAS[categoria].map(kw => patronDe(kw)),
 }))
+
+/** El patrón de una palabra: palabra completa, con el plural opcional. */
+function patronDe(palabra) {
+  return new RegExp(`(^|[^a-z0-9])${escaparRegex(normalizar(palabra))}(?:es|s)?($|[^a-z0-9])`)
+}
+
+/**
+ * Las categorías del usuario matchean **por su nombre**, que es lo único que se
+ * sabe de ellas: el usuario las nombró, no les dio palabras clave.
+ *
+ * Van de la más larga a la más corta porque una contiene a la otra: con
+ * "Transporte" y "Transporte público", escribir el nombre largo matchearía el
+ * corto y el usuario vería que su categoría específica "no se reconoce".
+ *
+ * No se precompilan como las del catálogo porque dependen de quién pregunta, y
+ * son pocas: las del catálogo son fijas y se arman una sola vez al cargar el
+ * módulo, que es lo que vale la pena cachear.
+ */
+function patronesPropios(categoriasPropias) {
+  return [...(categoriasPropias ?? [])]
+    .filter(nombre => typeof nombre === 'string' && nombre.trim())
+    .sort((a, b) => b.length - a.length)
+    .map(nombre => ({ categoria: nombre, regex: patronDe(nombre) }))
+}
 
 /**
  * @param {string} descripcion
+ * @param {string[]} [categoriasPropias] - Los nombres de las categorías que el
+ *   usuario declaró. Van primero: él las nombró, así que su nombre gana sobre
+ *   una palabra clave del catálogo que caiga en la misma línea. Sin esta lista
+ *   la función hace lo de siempre, que es lo que necesitan el `/parsear` sin
+ *   sesión y los tests del catálogo.
  * @returns {string} categoría detectada o "Sin categoría"
  */
-function categorizar(descripcion) {
+function categorizar(descripcion, categoriasPropias = []) {
   const texto = normalizar(descripcion || '')
   if (!texto.trim()) return SIN_CATEGORIA
+
+  for (const { categoria, regex } of patronesPropios(categoriasPropias)) {
+    if (regex.test(texto)) return categoria
+  }
 
   for (const { categoria, regex } of PATRONES) {
     if (regex.some(re => re.test(texto))) return categoria

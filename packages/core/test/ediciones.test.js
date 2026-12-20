@@ -122,3 +122,17 @@ test('el catálogo de campos editables es el que conoce la pantalla', () => {
     'notas',
   ])
 })
+
+test('al editar, una categoría del usuario es tan válida como una del catálogo', () => {
+  // Sin la lista, corregir a mano una categoría propia daría "tiene que ser
+  // una de" con el catálogo entero y sin la que el usuario creó.
+  assert.equal(validarCambioDeMovimiento({ categoria: 'Innecesario' }).ok, false)
+
+  const r = validarCambioDeMovimiento(
+    { categoria: 'Innecesario' },
+    { categoriasPropias: ['Innecesario'] },
+  )
+  assert.equal(r.ok, true)
+  assert.equal(r.campos.categoria, 'Innecesario')
+  assert.deepEqual(r.editados, ['categoria'])
+})

@@ -6,6 +6,8 @@
   "exports": {
     ".": "./index.js",
     "./categorias": "./categorias.js",
+    "./categorias-propias": "./categorias-propias.js",
+    "./emoji": "./emoji.js",
     "./metodos": "./metodos.js",
     "./dinero": "./dinero.js",
     "./fechas": "./fechas.js",
