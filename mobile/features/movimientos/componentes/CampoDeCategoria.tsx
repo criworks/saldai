@@ -6,7 +6,7 @@ import { colors } from '@/constants/theme';
 import { soloElPrimerEmoji } from '@/lib/emoji';
 
 /** El icono con el que nace una categoría, hasta que el usuario elija otro. */
-export const EMOJI_POR_DEFECTO = '🙂';
+export const EMOJI_POR_DEFECTO = '💸';
 
 export interface CampoDeCategoriaProps {
   /** El icono. Nunca vacío: una categoría nueva nace con el default. */

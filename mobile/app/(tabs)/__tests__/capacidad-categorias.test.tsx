@@ -273,13 +273,13 @@ test('la categoría nueva nace con un emoji puesto, así que solo falta el nombr
   await waitFor(() => expect(screen.getByTestId('nueva-categoria')).toBeTruthy())
   fireEvent.press(screen.getByTestId('nueva-categoria'))
 
-  expect(screen.getByTestId('campo-de-categoria-emoji').props.value).toBe('🙂')
+  expect(screen.getByTestId('campo-de-categoria-emoji').props.value).toBe('💸')
   fireEvent.press(screen.getByTestId('campo-de-categoria-confirmar'))
   expect(crearMock).not.toHaveBeenCalled()
 
   fireEvent.changeText(screen.getByTestId('campo-de-categoria-nombre'), 'Mascotas')
   fireEvent.press(screen.getByTestId('campo-de-categoria-confirmar'))
   await waitFor(() =>
-    expect(crearMock).toHaveBeenCalledWith({ nombre: 'Mascotas', emoji: '🙂' }),
+    expect(crearMock).toHaveBeenCalledWith({ nombre: 'Mascotas', emoji: '💸' }),
   )
 })
