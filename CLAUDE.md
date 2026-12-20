@@ -303,7 +303,9 @@ de la rama desde la interfaz de GitHub.
 - **El `CHANGELOG.md` solo se agrega**: nunca se modifica ni se borra una
   entrada existente, ni se reescriben fechas. Un conflicto contra
   `development` tiene que resolverse quedando solo líneas `+`. El formato está
-  más abajo, en "Changelogs".
+  más abajo, en "Changelogs". La regla es sobre **lo que queda mergeado**: una
+  entrada escrita en un PR todavía abierto se puede corregir o sacar, porque es
+  parte del cambio que se está proponiendo y nadie la leyó todavía.
 - **Un fix visual va al componente o al token**, no a la pantalla. Si aplica a
   más de una pantalla, va al componente compartido o a `packages/ui/tokens.js`;
   si aplica a una sola, se arregla ahí pero consumiendo un token que ya existe,
@@ -356,7 +358,7 @@ y un segundo encabezado en medio del archivo. Se reordenó una vez, en el PR #71
 y por pedido explícito, usando las fechas que ya estaban escritas (coinciden con
 el historial de git, no se inventó ninguna) y sin reescribir el texto de ninguna
 entrada. **Esa fue la excepción, no el precedente**: de ahí en adelante vale la
-regla de siempre, una entrada ya escrita no se toca.
+regla de siempre, una entrada ya mergeada no se toca.
 
 ---
 
