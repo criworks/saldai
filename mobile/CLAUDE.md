@@ -91,7 +91,18 @@ fondo y el tocar-fuera-para-cerrar están ahí una sola vez. `ConfirmationModal`
 —icono, frase y un botón— y `ModalDeCategorias` se arman arriba de ella. Va por
 un `Portal` porque un modal abierto desde dentro de un `ScrollView` o de algo
 que se anima con el teclado hereda esas transformaciones y queda a medio
-dibujar.
+dibujar; el host del portal es el último hijo del layout raíz, así que la hoja
+se dibuja sobre todo, el footer incluido.
+
+**No es un `Modal` de React Native, y es a propósito.** Un `Modal` abre una
+ventana aparte, y el teclado que se abre adentro pertenece a esa ventana: el
+`KeyboardProvider`, que está en el layout raíz, no lo ve. Con un modal que
+tiene un campo de texto —el de categorías— eso rompía dos cosas del diseño a la
+vez, porque las dos se mueven contra la altura del teclado: la pantalla de
+atrás no se corría hacia arriba y el footer no se iba. Siendo una capa de la
+misma ventana el teclado es uno solo, todo acompaña, y la hoja se apoya sobre
+él con un `paddingBottom` animado. Lo que hay que atender a mano es el botón
+atrás de Android, que antes resolvía `onRequestClose`.
 
 Dentro de `features/movimientos/` hay tres archivos que son del dominio y no de
 una pantalla, y están ahí porque antes estaban copiados en cada una:
@@ -278,10 +289,11 @@ fila nueva ya abierta y deja la categoría creada elegida en el movimiento. **Es
 un modal y no una pantalla a propósito**: el movimiento se está escribiendo, y
 navegar lo saca de la vista; además el nombre vuelve por un callback y no hay
 que inventar cómo mandarle algo a la pantalla anterior, que con `goBack()` no se
-puede. Las categorías que ya existen se listan ahí **en solo lectura**, para no
-crear una repetida: editarlas y borrarlas sigue siendo cosa de la vista
-completa, porque un tacho encima de un movimiento a medias y con el teclado
-arriba es un borrado a ciegas. Los dos usan la misma `CampoDeCategoria`, así que
+puede. **Muestra el título y nada más que la fila que se está creando**: llegó
+a listar las que ya existen, para no crear una repetida, y se sacaron porque
+entre el teclado y la hoja hay un movimiento a medias y cada fila lo tapa un
+poco más. Verlas, editarlas y borrarlas es cosa de la vista completa, donde no
+hay nada abajo que tapar. Los dos usan la misma `CampoDeCategoria`, así que
 escribir una categoría se siente igual por los dos lados.
 
 **Recurrencias es la excepción y nace en `activo: true`**: la función ya estaba

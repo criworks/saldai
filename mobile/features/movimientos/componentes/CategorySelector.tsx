@@ -2,7 +2,7 @@ import type { CategoriaPropia } from '@saldai/core';
 import { Plus } from 'phosphor-react-native';
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { colors } from '@/constants/theme';
+import { colors, spacing } from '@/constants/theme';
 import { emojiDeCategoria } from '@/features/categorias';
 
 interface CategorySelectorProps {
@@ -58,7 +58,13 @@ export function CategorySelector({
   onNuevaCategoria,
 }: CategorySelectorProps) {
   return (
-    <View className="flex-row items-center justify-end mb-xl">
+    /*
+      La fila sangra el padding derecho de la pantalla: las burbujas scrollean
+      hasta el borde del dispositivo en vez de frenar 24px antes, que es lo que
+      deja ver una más. En reposo no se nota, porque ese mismo margen se lo
+      devuelve el `paddingRight` del contenido.
+    */
+    <View className="flex-row items-center justify-end mb-xl -mr-xl">
       {/*
         Agrega una categoría sin perder el movimiento que se está escribiendo.
         Antes este botón limpiaba la elección; eso lo hace tocar la burbuja
@@ -77,11 +83,18 @@ export function CategorySelector({
         </Pressable>
       )}
 
+      {/*
+        `shrink`: sin esto el scroll mide lo que mide su contenido y no se
+        achica —en React Native `flexShrink` es 0 por defecto—, así que al pasar
+        de unas pocas categorías la fila desbordaba y el `+`, que está a su
+        izquierda, se iba de la pantalla. Encogido al espacio que queda, el `+`
+        se planta ahí y lo que scrollea son las burbujas.
+      */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ alignItems: 'center' }}
-        className="flex-grow-0"
+        contentContainerStyle={{ alignItems: 'center', paddingRight: spacing.xl }}
+        className="grow-0 shrink"
       >
         {categorias.map(({ id, nombre }, index, arr) => {
           const estado = estadoDeCategoria(nombre, selectedCategory, inferredCategory);

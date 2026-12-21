@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import React, { useState } from 'react'
+import { ScrollView } from 'react-native'
 
 import { CategorySelector, estadoDeCategoria } from '../componentes/CategorySelector'
 
@@ -112,4 +113,17 @@ test('sin categorías creadas no hay ninguna burbuja', () => {
   expect(screen.queryByTestId('categoria-Ocio')).toBeNull()
   // El `+` sí, que es lo único que se puede hacer desde ahí.
   expect(screen.getByLabelText('Nueva categoría')).toBeTruthy()
+})
+
+test('el scroll se encoge, así el + no se va de la pantalla', () => {
+  // En React Native `flexShrink` es 0 por defecto: sin esto el scroll mide lo
+  // que mide su contenido, la fila desborda y el `+`, que está a su izquierda,
+  // sale de la pantalla en cuanto hay unas pocas categorías.
+  render(<ConEstado inferida="" />)
+
+  const scroll = screen.UNSAFE_getByType(ScrollView)
+  expect(scroll.props.className).toContain('shrink')
+  // El padding le devuelve el margen que la fila sangra para llegar al borde
+  // del dispositivo, así que en reposo las burbujas no se corren.
+  expect(scroll.props.contentContainerStyle).toMatchObject({ paddingRight: 24 })
 })

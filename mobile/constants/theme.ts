@@ -11,6 +11,7 @@ export {
   colors,
   COLORES_CAT,
   EMOJIS_CAT,
+  spacing,
   withAlpha,
 } from '@saldai/ui/tokens'
 
