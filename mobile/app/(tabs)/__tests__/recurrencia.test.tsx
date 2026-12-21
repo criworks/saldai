@@ -20,8 +20,10 @@ jest.mock('@/features/recurrencias/api')
 
 const mockVolver = jest.fn()
 let mockParametros: Record<string, string> = {}
+// Volver sale del historial de rutas y no del router: en un navegador de tabs
+// el atrás es la primera pestaña y no la pantalla de la que se entró.
+jest.mock('@/features/navegacion', () => ({ useVolver: () => mockVolver }))
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockVolver, push: jest.fn(), navigate: jest.fn() }),
   useLocalSearchParams: () => mockParametros,
   useFocusEffect: (efecto: () => void | (() => void)) => {
     const React = require('react')

@@ -426,8 +426,17 @@ export declare function validarRepeticion(
 /** La regla de un plan guardado, con los nombres del dominio. */
 export declare function repeticionDelPlan(plan: Recurrencia | null): Repeticion
 
-/** `true` si el plan sigue proponiendo fechas al día `hoy`. */
+/**
+ * `true` si el plan sigue proponiendo fechas al día `hoy`. Un término anterior
+ * al ancla es el rango vacío: el plan no propuso nada y no está vigente nunca.
+ */
 export declare function planVigente(plan: Recurrencia, hoy: FechaISO): boolean
+
+/**
+ * El día en que queda cerrado un plan que se termina `hoy`: ayer, o el día
+ * anterior al ancla si el plan empieza hoy o más adelante.
+ */
+export declare function corteAlTerminar(plan: Recurrencia, hoy: FechaISO): FechaISO
 
 /** El cuerpo de `POST /recurrencias`. */
 export interface NuevaRecurrencia {

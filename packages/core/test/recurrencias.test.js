@@ -11,6 +11,7 @@ const {
   validarPlanDeRecurrencia,
   validarRecurrenciaDeMovimiento,
   validarCambioDePlan,
+  corteAlTerminar,
   planVigente,
   planVivoDeLaCadena,
   MAXIMO_DE_OCURRENCIAS,
@@ -252,6 +253,30 @@ test('planVigente mira la fecha de término', () => {
   assert.strictEqual(planVigente(plan(), '2030-01-01'), true)
   assert.strictEqual(planVigente(plan({ vigente_hasta: '2026-02-28' }), '2026-03-01'), false)
   assert.strictEqual(planVigente(plan({ vigente_hasta: '2026-02-28' }), '2026-02-28'), true)
+})
+
+test('un plan cerrado antes de su ancla no está vigente ningún día', () => {
+  // Es lo que queda al eliminar una recurrencia el mismo día en que se creó:
+  // el corte es ayer y el ancla es hoy. Sin esto el plan seguía listándose,
+  // porque su fecha de término todavía no había pasado, y desde la app se veía
+  // como que eliminar no hacía nada.
+  const cerrado = plan({ vigente_desde: '2026-01-05', vigente_hasta: '2026-01-04' })
+
+  assert.strictEqual(planVigente(cerrado, '2026-01-05'), false)
+  assert.strictEqual(planVigente(cerrado, '2026-01-01'), false)
+  // Y tampoco propone nada, que es la otra mitad de "eliminada".
+  assert.deepStrictEqual(ocurrenciasDelPlan(cerrado, { hasta: '2026-12-31' }), [])
+})
+
+test('terminar un plan lo corta ayer, o el día antes de su ancla', () => {
+  // El corte normal es ayer: lo que el plan ya propuso no se toca.
+  assert.strictEqual(corteAlTerminar(plan(), '2026-03-10'), '2026-03-09')
+  // Anclado hoy, el día anterior al ancla, que es el rango vacío. Cerrarlo en
+  // su propia fecha de inicio lo dejaba proponiendo ese día.
+  assert.strictEqual(corteAlTerminar(plan({ vigente_desde: '2026-03-10' }), '2026-03-10'), '2026-03-09')
+  // Anclado más adelante, el día anterior a ese ancla y no ayer: más atrás no
+  // lo admite el check de la tabla.
+  assert.strictEqual(corteAlTerminar(plan({ vigente_desde: '2026-04-01' }), '2026-03-10'), '2026-03-31')
 })
 
 // ── La recurrencia que se configura desde un movimiento ─────────────────────

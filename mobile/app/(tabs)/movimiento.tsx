@@ -5,7 +5,8 @@ import {
   type Movimiento,
   type PropuestaPendiente,
 } from '@saldai/core'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams } from 'expo-router'
+import { useVolver } from '@/features/navegacion'
 import { Trash } from 'phosphor-react-native'
 import React, { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
@@ -67,7 +68,9 @@ type Sujeto =
  * los dos botones llegan acá como eventos.
  */
 export default function MovimientoScreen() {
-  const router = useRouter()
+  // Volver es volver a donde se entró, y eso lo sabe el historial de rutas y
+  // no el navegador de tabs, cuyo "atrás" es la primera pestaña.
+  const volver = useVolver()
   const { id, recurrenciaId, fecha } = useLocalSearchParams<{
     id?: string
     recurrenciaId?: string
@@ -225,7 +228,7 @@ export default function MovimientoScreen() {
           await editar({ id: String(elMovimiento.id), cambio })
         }
       }
-      router.back()
+      volver()
     } catch (e) {
       // La pantalla queda abierta con lo escrito: salir ante un error perdería
       // la corrección sin haberla guardado.
@@ -242,7 +245,7 @@ export default function MovimientoScreen() {
       } else {
         await eliminar(String(sujeto.movimiento.id))
       }
-      router.back()
+      volver()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo descartar el movimiento')
     }

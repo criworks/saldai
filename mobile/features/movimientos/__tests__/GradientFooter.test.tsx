@@ -43,13 +43,19 @@ const PREFERENCIAS = (activo: boolean): Preferencias => ({
 })
 
 const navegar = jest.fn()
-const volverAtras = jest.fn()
+// El prefijo `mock` es lo que deja a la fábrica de `jest.mock` leerla.
+const mockVolver = jest.fn()
+
+// La flecha vuelve por el historial de rutas y no por el navegador: en un
+// navegador de tabs `goBack()` lleva a la primera pestaña, no a la pantalla de
+// la que se entró.
+jest.mock('@/features/navegacion', () => ({ useVolver: () => mockVolver }))
 
 /** Lo mínimo que el footer lee de las props de la tab bar. */
 function propsDeTabBar(ruta: string) {
   return {
     state: { routeNames: [ruta], index: 0 },
-    navigation: { navigate: navegar, goBack: volverAtras },
+    navigation: { navigate: navegar, goBack: jest.fn() },
   } as unknown as BottomTabBarProps
 }
 
@@ -165,7 +171,7 @@ describe('en la vista de un movimiento', () => {
     expect(screen.queryByText('En curso')).toBeNull()
 
     fireEvent.press(screen.getByLabelText('Volver sin guardar'))
-    expect(volverAtras).toHaveBeenCalled()
+    expect(mockVolver).toHaveBeenCalled()
   })
 
   test('el check y el tacho avisan a la pantalla, que es la que sabe qué significan', async () => {

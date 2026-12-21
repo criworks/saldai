@@ -66,14 +66,21 @@ PR del volver a la pantalla de origen · diciembre 2026
   funciona. Y en los tests la navegación está mockeada: comprueban que se llamó
   a `back()`, no a dónde lleva, que es una decisión del navegador y no de la
   pantalla.
-- **Arreglo**: `backBehavior="history"` en el `<Tabs>` de `app/(tabs)/_layout.tsx`.
-  Una línea, y vale para la flecha del footer, para el botón atrás de Android y
-  para cada `router.back()` de las pantallas.
+- **Arreglo**: el primer intento fue `backBehavior="history"` en el `<Tabs>`, una
+  línea, y **no alcanzó**: en el teléfono seguía devolviendo al listado del mes.
+  El `backBehavior` ordena las pestañas visitadas, no es una pila de pantallas, y
+  con `router.back()` de expo-router de por medio no hay forma de afirmar a dónde
+  lleva sin probarlo en el dispositivo. Lo que funcionó es no depender de eso:
+  `features/navegacion/HistorialDeRutas.tsx` guarda las rutas por las que pasó el
+  usuario y `useVolver()` navega a la anterior. La prop quedó igual, para el
+  botón atrás de Android.
 - **Regla**: cuando "volver" no vuelve a donde se esperaba, el sospechoso es la
-  configuración del navegador y no la llamada de la pantalla. Un default de una
-  librería de navegación describe una app de pestañas independientes, que es lo
-  que esta dejó de ser cuando las pantallas de detalle se montaron como tabs
-  ocultas.
+  configuración del navegador y no la llamada de la pantalla. Y si el arreglo es
+  cambiarle un default a la librería de navegación, **no está verificado hasta
+  que alguien lo abre en el teléfono**: ahí ni los tests ni el typecheck dicen
+  nada, porque la navegación está mockeada y lo que se comprueba es que se llamó
+  a volver, no a dónde lleva. Guardar el camino uno mismo es más código y se
+  puede probar.
 
 ## Una pantalla de las tabs no se desmonta al volver atrás
 

@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SIN_CATEGORIA } from '@saldai/core';
 import { colors, withAlpha } from '@/constants/theme';
 import { emojiDeCategoria, useCategorias } from '@/features/categorias';
+import { useVolver } from '@/features/navegacion';
 import { usePreferencias } from '@/features/perfil';
 import { useFilter } from '../FilterContext';
 import { useMovimientos } from '../MovimientosContext';
@@ -22,6 +23,7 @@ export function GradientFooter(props: BottomTabBarProps) {
   const { categoriasVisibles } = usePreferencias();
   const { categorias: categoriasPropias } = useCategorias();
   const { selectedCategory, setSelectedCategory } = useFilter();
+  const volver = useVolver();
 
   // Las categorías que de verdad tiene el mes, y **no por monto**: ordenadas por
   // lo gastado, las burbujas se reacomodan debajo del dedo cada vez que entra un
@@ -204,8 +206,10 @@ export function GradientFooter(props: BottomTabBarProps) {
                   : 'Volver a configuraciones'
             }
             onPress={() =>
+              // `volver()` y no `goBack()`: en un navegador de tabs el atrás
+              // es la primera pestaña, no la pantalla de la que se entró.
               esMovimiento || esPaginaDeCapacidad
-                ? props.navigation.goBack()
+                ? volver()
                 : props.navigation.navigate('configuraciones')
             }
           >
