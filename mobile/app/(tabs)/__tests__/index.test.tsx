@@ -211,10 +211,11 @@ test('el movimiento que ancla un plan no lleva reloj', async () => {
   expect(screen.queryAllByTestId('fila-recurrente')).toHaveLength(0)
 })
 
-test('lo que quedó por confirmar en otro mes se avisa en una línea', async () => {
-  // Las propuestas se ven en su fecha, así que una de otro mes no entra en
-  // esta lista. Sin el aviso deja de existir para quien mira este mes, y es
-  // justo la que se está olvidando.
+test('lo que quedó por confirmar en otro mes no se muestra ni se avisa', async () => {
+  // Hubo una línea arriba del listado que las contaba y llevaba a su mes; se
+  // sacó a pedido de producto. Lo que no puede pasar es lo de antes: que una
+  // propuesta de otro mes se cuele entre los días de este, donde el encabezado
+  // dice "Vie 5" y no el mes.
   const otroMes = `${hoy.getFullYear()}-${String(((hoy.getMonth() + 10) % 12) + 1).padStart(2, '0')}-05`
   propuestasMock.mockResolvedValue({
     ok: true,
@@ -225,13 +226,12 @@ test('lo que quedó por confirmar en otro mes se avisa en una línea', async () 
   })
   montar()
 
-  await waitFor(() => expect(screen.getByTestId('propuestas-de-otros-meses')).toBeTruthy())
-  expect(screen.getByText('1 por confirmar en otro mes')).toBeTruthy()
-  // Y no se cuela entre los días del mes abierto.
+  await waitFor(() => expect(propuestasMock).toHaveBeenCalled())
+  expect(screen.queryByTestId('propuestas-de-otros-meses')).toBeNull()
   expect(screen.queryByText('arriendo')).toBeNull()
 })
 
-test('con las recurrencias apagadas no hay propuestas ni aviso', async () => {
+test('con las recurrencias apagadas no hay propuestas', async () => {
   preferenciasMock.mockResolvedValue({
     ok: true,
     errores: [],
@@ -253,7 +253,6 @@ test('con las recurrencias apagadas no hay propuestas ni aviso', async () => {
 
   await waitFor(() => expect(screen.getByText('pan')).toBeTruthy())
   expect(screen.queryByText('arriendo')).toBeNull()
-  expect(screen.queryByTestId('propuestas-de-otros-meses')).toBeNull()
 })
 
 test('le pide a la API hasta el fin del mes que se está mirando', async () => {
@@ -285,7 +284,6 @@ test('una propuesta del mes que todavía no llegó también se ve', async () => 
   })
   montar()
 
+  // En su día, entre los movimientos de ese día.
   await waitFor(() => expect(screen.getByText('arriendo')).toBeTruthy())
-  // En su día, no en el aviso de otros meses.
-  expect(screen.queryByTestId('propuestas-de-otros-meses')).toBeNull()
 })

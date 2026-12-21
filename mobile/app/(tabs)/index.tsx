@@ -9,7 +9,6 @@ import {
   View,
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Alarm } from 'phosphor-react-native'
 import { colors, SIN_CATEGORIA } from '@/constants/theme'
 import {
   agruparPorDia,
@@ -39,7 +38,6 @@ export default function DashboardScreen() {
   const {
     mes,
     anio,
-    setMes,
     datos,
     loading,
     refreshing,
@@ -122,15 +120,13 @@ export default function DashboardScreen() {
   // propuesta se reparte por prefijo y no hay que volver a parsear la fecha.
   const prefijoDelMes = `${anio}-${String(mes).padStart(2, '0')}`
 
-  // Las del mes abierto van en la lista, en su día. Las de otros meses **no**:
-  // el encabezado dice "Vie 5" y no el mes, así que una propuesta de septiembre
-  // colada entre los días de noviembre se vería igual que la de noviembre.
+  // Solo las del mes abierto, en su día. Las de otros meses no se muestran ni
+  // se avisan: el encabezado de cada grupo dice "Vie 5" y no el mes, así que
+  // una propuesta de septiembre colada entre los días de noviembre se vería
+  // igual que la de noviembre. Hubo una línea arriba del listado que las
+  // contaba y llevaba a su mes; se sacó a pedido de producto, por no aportar.
   const propuestasDelMes = useMemo(
     () => propuestasVisibles.filter((p) => p.fecha.startsWith(prefijoDelMes)),
-    [propuestasVisibles, prefijoDelMes],
-  )
-  const propuestasDeOtrosMeses = useMemo(
-    () => propuestasVisibles.filter((p) => !p.fecha.startsWith(prefijoDelMes)),
     [propuestasVisibles, prefijoDelMes],
   )
 
@@ -228,35 +224,6 @@ export default function DashboardScreen() {
     </View>
   ) : null
 
-  // Lo que quedó sin decidir en otro mes, en una línea. Hace falta porque las
-  // propuestas ahora se ven en su fecha: sin este aviso, una del mes pasado
-  // deja de existir para quien está mirando este mes, y es justo la que se
-  // está olvidando.
-  //
-  // La pantalla mira un solo año (el contexto no tiene `setAnio`), así que si
-  // la más vieja cayó en otro año la línea avisa pero no lleva a ninguna
-  // parte: es mejor que no decir nada.
-  const masVieja = propuestasDeOtrosMeses[0]
-  const seLlegaAlMes = !!masVieja && masVieja.fecha.startsWith(`${anio}-`)
-  const textoDeOtrosMeses =
-    propuestasDeOtrosMeses.length === 1
-      ? '1 por confirmar en otro mes'
-      : `${propuestasDeOtrosMeses.length} por confirmar en otros meses`
-
-  const avisoDeOtrosMeses = !masVieja ? null : (
-    <Pressable
-      onPress={() => seLlegaAlMes && setMes(Number(masVieja.fecha.slice(5, 7)))}
-      disabled={!seLlegaAlMes}
-      accessibilityRole={seLlegaAlMes ? 'button' : 'text'}
-      accessibilityLabel={textoDeOtrosMeses}
-      testID="propuestas-de-otros-meses"
-      className="w-full flex-row items-center gap-sm pt-xl active:opacity-60"
-    >
-      <Alarm size={16} color={colors.warning} />
-      <Text className="text-muted-foreground text-body font-medium">{textoDeOtrosMeses}</Text>
-    </Pressable>
-  )
-
   return (
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-background">
       <Alert
@@ -291,13 +258,6 @@ export default function DashboardScreen() {
         ListHeaderComponent={
           <View className="w-full flex-col">
             <EncabezadoDelMes mes={mes} total={totalMostrado} loading={loading} />
-            {/*
-              Lo que quedó por confirmar en otro mes. Va como una línea y no
-              como las filas de abajo: si se mostraran acá harían lo que esta
-              pantalla justamente dejó de hacer, que es sacar una propuesta de
-              su fecha. Lleva a su mes, que es donde se decide.
-            */}
-            {avisoDeOtrosMeses}
           </View>
         }
         ListEmptyComponent={vacio}
