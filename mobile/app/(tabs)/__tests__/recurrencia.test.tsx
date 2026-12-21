@@ -20,14 +20,18 @@ jest.mock('@/features/recurrencias/api')
 
 const mockVolver = jest.fn()
 let mockParametros: Record<string, string> = {}
+let mockFoco = 0
 // Volver sale del historial de rutas y no del router: en un navegador de tabs
 // el atrás es la primera pestaña y no la pantalla de la que se entró.
 jest.mock('@/features/navegacion', () => ({ useVolver: () => mockVolver }))
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParametros,
+  // `mockFoco` sube cuando el test simula salir y volver a entrar: el efecto
+  // se limpia y vuelve a correr, que es lo que hace el foco de verdad. La
+  // pantalla no se desmonta, igual que en la app.
   useFocusEffect: (efecto: () => void | (() => void)) => {
     const React = require('react')
-    React.useEffect(efecto, [])
+    React.useEffect(efecto, [mockFoco])
   },
 }))
 
@@ -230,4 +234,24 @@ test('"Nueva recurrencia" abre vacía aunque antes se haya editado un plan', asy
 
   await waitFor(() => expect(screen.queryByDisplayValue('arriendo')).toBeNull())
   expect(screen.getByLabelText('Descripción')).toHaveDisplayValue('')
+})
+
+test('"Nueva recurrencia" abre vacía aunque antes se haya creado otra', async () => {
+  // El caso que la llave de los parámetros no cubre: dos entradas seguidas a
+  // "nuevo" son la misma llave, así que la segunda reusaba el borrador de la
+  // primera y el form abría con lo que se acababa de guardar. Al salir, la
+  // pantalla olvida lo que tenía cargado.
+  mockParametros = {}
+  const { rerender } = montar()
+
+  await userEvent.type(screen.getByLabelText('Descripción'), 'netflix')
+  expect(screen.getByLabelText('Descripción')).toHaveDisplayValue('netflix')
+
+  // Salir y volver a entrar. La pantalla no se desmonta: es una ruta de las
+  // tabs, igual que en la app.
+  mockFoco += 1
+  rerender(<RecurrenciaScreen />)
+
+  await waitFor(() => expect(screen.getByLabelText('Descripción')).toHaveDisplayValue(''))
+  expect(screen.getByLabelText('Monto')).toHaveDisplayValue('')
 })

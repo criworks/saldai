@@ -9,10 +9,10 @@ import {
   type Recurrencia,
   type Repeticion,
 } from '@saldai/core'
-import { useLocalSearchParams } from 'expo-router'
+import { useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useVolver } from '@/features/navegacion'
 import { Trash } from 'phosphor-react-native'
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
 import { Alert } from '@/components/ui/Alert'
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal'
@@ -134,6 +134,16 @@ export default function RecurrenciaScreen() {
     setError('')
     setConfirmarEliminar(false)
   }, [cargado, llaveDelPlan, id, plan])
+
+  // Al salir se olvida lo cargado, así la próxima entrada arma el borrador de
+  // nuevo. Sin esto, la llave de un plan nuevo es siempre `nuevo`: crear uno y
+  // volver a "Nueva recurrencia" abría con lo que se acababa de guardar,
+  // porque para la pantalla —que queda montada— era el mismo plan de antes.
+  useFocusEffect(
+    useCallback(() => {
+      return () => setCargado(null)
+    }, []),
+  )
 
   const ocupado = creando || editando || terminando
 
