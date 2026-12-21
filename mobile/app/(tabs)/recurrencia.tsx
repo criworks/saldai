@@ -9,7 +9,8 @@ import {
   type Recurrencia,
   type Repeticion,
 } from '@saldai/core'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams } from 'expo-router'
+import { useVolver } from '@/features/navegacion'
 import { Trash } from 'phosphor-react-native'
 import React, { useEffect, useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
@@ -83,7 +84,9 @@ function borradorDePlan(plan: Recurrencia): BorradorDeMovimiento {
  * mes es lo que crea el movimiento.
  */
 export default function RecurrenciaScreen() {
-  const router = useRouter()
+  // Volver es volver a donde se entró, y eso lo sabe el historial de rutas y
+  // no el navegador de tabs, cuyo "atrás" es la primera pestaña.
+  const volver = useVolver()
   const { id } = useLocalSearchParams<{ id?: string }>()
 
   const { recurrencias, cargando, crear, creando, editar, editando, terminar, terminando } =
@@ -176,7 +179,7 @@ export default function RecurrenciaScreen() {
           notas: borrador.notas.trim() || null,
         })
       }
-      router.back()
+      volver()
     } catch (e) {
       // La pantalla queda abierta con lo escrito: salir ante un error perdería
       // el plan sin haberlo guardado.
@@ -187,13 +190,13 @@ export default function RecurrenciaScreen() {
   const eliminar = async () => {
     // Un plan que todavía no existe no se termina: el tacho es salir sin crearlo.
     if (!original) {
-      router.back()
+      volver()
       return
     }
 
     try {
       await terminar(original.id)
-      router.back()
+      volver()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo eliminar la recurrencia')
     }
@@ -201,7 +204,7 @@ export default function RecurrenciaScreen() {
 
   const pedirEliminar = () => {
     if (!original) {
-      router.back()
+      volver()
       return
     }
     setConfirmarEliminar(true)

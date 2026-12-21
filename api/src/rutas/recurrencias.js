@@ -1,12 +1,10 @@
 const express = require('express')
 const {
-  aIsoCivil,
-  desdeIsoCivil,
+  corteAlTerminar,
   esOcurrenciaDelPlan,
   movimientoDeLaPropuesta,
   planVigente,
   planVivoDeLaCadena,
-  sumarDias,
   propuestasPendientes,
   validarCambioDeMovimiento,
   validarCambioDePlan,
@@ -334,12 +332,7 @@ function rutasDeRecurrencias({ zona, limites }) {
     const vivo = cadena.vivo
 
     const { hoy, advertencias } = hoyDelPedido(req.body?.zona, zona)
-    const ayer = aIsoCivil(sumarDias(desdeIsoCivil(hoy), -1))
-
-    // Un plan anclado hoy o después nunca propuso otra cosa que su ancla: se
-    // cierra en su propia fecha de inicio, porque `vigente_hasta` no puede ser
-    // anterior a `vigente_desde` (lo impide un check de la tabla).
-    const corte = ayer < vivo.vigente_desde ? vivo.vigente_desde : ayer
+    const corte = corteAlTerminar(vivo, hoy)
 
     // Ya terminado antes del corte no se toca: terminar dos veces no puede
     // alargar la vigencia de un plan.

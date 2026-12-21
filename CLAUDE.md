@@ -170,7 +170,17 @@ dos funciones de Postgres (`confirmar_ocurrencia_recurrente`,
 `editar_recurrencia_desde`) porque cada una escribe dos tablas y a medias
 dejan, respectivamente, un movimiento duplicable y un perfil sin recurrencia.
 `recurrencias` no tiene política de DELETE: terminar un plan es escribir
-`vigente_hasta`.
+`vigente_hasta`, y el día lo calcula `corteAlTerminar` en core: ayer, o **el
+día anterior al ancla** si el plan empieza hoy o más adelante. Ese segundo caso
+es el rango vacío —`vigente_hasta < vigente_desde`—, que es como se dice "no
+propuso nada", y `planVigente` lo trata como no vigente. Antes el corte no
+podía ir más atrás que el ancla, porque el check de la tabla pedía
+`vigente_hasta >= vigente_desde`: un plan creado y eliminado el mismo día
+quedaba cerrado **en** su ancla, o sea proponiendo ese día y listándose como
+vivo, y desde la app eliminar no se notaba. El check pasó a admitir un día
+antes del ancla y nada más
+(`20261221000000_plan_cerrado_antes_de_empezar.sql`): más atrás no significa
+nada y taparía un error de cálculo.
 
 **Qué día del período propone un plan** lo dice su regla de repetición, cuatro
 columnas nullable: `dia_de_la_semana` (0 domingo a 6 sábado, como `getUTCDay()`

@@ -730,9 +730,36 @@ function validarCambioDePlan(plan, cambio, opciones = {}) {
   return bien({ plan: siguiente, desde: String(cambio.desde).trim() })
 }
 
-/** `true` si el plan sigue proponiendo fechas al día `hoy`. */
+/**
+ * El día en que queda cerrado un plan que se termina `hoy`: el anterior a hoy,
+ * porque terminar no toca lo que el plan ya propuso.
+ *
+ * Con un plan anclado hoy o más adelante, el corte es el día anterior a su
+ * ancla y no su ancla: así queda el rango vacío, que es "no propuso nada". La
+ * versión anterior lo cerraba **en** su ancla, y un plan cerrado ahí todavía
+ * propone ese día y se sigue listando: eliminar una recurrencia recién creada
+ * no cambiaba nada a la vista.
+ */
+function corteAlTerminar(plan, hoy) {
+  const ancla = desdeIsoCivil(plan?.vigente_desde)
+  const ayer = desdeIsoCivil(hoy) && aIsoCivil(sumarDias(desdeIsoCivil(hoy), -1))
+  if (!ancla) return ayer
+  const anteriorAlAncla = aIsoCivil(sumarDias(ancla, -1))
+  return ayer && ayer > anteriorAlAncla ? ayer : anteriorAlAncla
+}
+
+/**
+ * `true` si el plan sigue proponiendo fechas al día `hoy`.
+ *
+ * Un `vigente_hasta` anterior al ancla es el rango vacío: el plan no propuso
+ * nunca nada. Es lo que queda al eliminar una recurrencia el mismo día en que
+ * se creó —el corte es ayer, y el ancla es hoy—, y sin este caso un plan así
+ * seguía listándose porque su `vigente_hasta` todavía no había pasado.
+ */
 function planVigente(plan, hoy) {
-  return !plan?.vigente_hasta || plan.vigente_hasta >= hoy
+  if (!plan?.vigente_hasta) return true
+  if (plan.vigente_desde && plan.vigente_hasta < plan.vigente_desde) return false
+  return plan.vigente_hasta >= hoy
 }
 
 /**
@@ -785,6 +812,7 @@ module.exports = {
   validarPlanDeRecurrencia,
   validarRecurrenciaDeMovimiento,
   validarCambioDePlan,
+  corteAlTerminar,
   planVigente,
   planVivoDeLaCadena,
 }
