@@ -49,6 +49,32 @@ https://claude.ai/artifact/6H1LTgBbkuVTwSTDFuUR5G
 
 ---
 
+## En un tab navigator, volver atrás va a la primera pestaña
+
+PR del volver a la pantalla de origen · diciembre 2026
+
+- **Síntoma**: "cuando voy a Recurrencias, selecciono una y la elimino, quiero
+  que la app me devuelva a Recurrencias, porque de ahí la abrí".
+- **Causa**: no estaba en la pantalla. Las dos pantallas de detalle llaman a
+  `router.back()`, que es lo correcto, pero son pantallas del navegador de tabs
+  y el `backBehavior` por defecto de React Navigation es `firstRoute`: volver
+  atrás no es "a la anterior" sino "a la primera pestaña", que acá es el listado
+  del mes. Pasaba igual desde cualquier pantalla abierta desde otra que no fuera
+  la primera.
+- **Por qué no se notaba**: la mayoría de los caminos de la app entran desde el
+  listado del mes, así que volver ahí es lo que corresponde y se lee como que
+  funciona. Y en los tests la navegación está mockeada: comprueban que se llamó
+  a `back()`, no a dónde lleva, que es una decisión del navegador y no de la
+  pantalla.
+- **Arreglo**: `backBehavior="history"` en el `<Tabs>` de `app/(tabs)/_layout.tsx`.
+  Una línea, y vale para la flecha del footer, para el botón atrás de Android y
+  para cada `router.back()` de las pantallas.
+- **Regla**: cuando "volver" no vuelve a donde se esperaba, el sospechoso es la
+  configuración del navegador y no la llamada de la pantalla. Un default de una
+  librería de navegación describe una app de pestañas independientes, que es lo
+  que esta dejó de ser cuando las pantallas de detalle se montaron como tabs
+  ocultas.
+
 ## Una pantalla de las tabs no se desmonta al volver atrás
 
 PR de las propuestas en el día que les toca · noviembre 2026

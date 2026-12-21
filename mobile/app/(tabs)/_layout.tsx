@@ -10,6 +10,16 @@ export default function TabLayout() {
         <Tabs
           // Hacemos que React Navigation use nuestro componente en lugar de su barra nativa
           tabBar={(props) => <GradientFooter {...props} />}
+          /*
+            Volver es volver a la pantalla anterior, sea cual sea. El default de
+            React Navigation para un tab navigator es `firstRoute`: `goBack()`
+            salta a la primera pestaña, así que al eliminar una recurrencia
+            —o al salir de cualquier pantalla a la que se entró desde otra que
+            no es la primera— la app devolvía al listado del mes en vez de a
+            donde se había entrado. Vale para la flecha del footer, para el
+            botón atrás de Android y para cada `router.back()` de las pantallas.
+          */
+          backBehavior="history"
           screenOptions={{
             headerShown: false,
             // Al usar un Custom Tab Bar con posición absoluta (transparente),
