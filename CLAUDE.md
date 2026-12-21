@@ -182,6 +182,15 @@ antes del ancla y nada más
 (`20261221000000_plan_cerrado_antes_de_empezar.sql`): más atrás no significa
 nada y taparía un error de cálculo.
 
+**El `desde` de un "editar de aquí en adelante" cuenta como cambio cuando
+adelanta el ancla.** `validarCambioDePlan` rechaza un `PATCH` que no cambie
+ningún campo del plan, y `desde` no es uno de ellos: es el parámetro que
+distingue esta acción de las otras. Pero con `p_desde <= vigente_desde` la
+función de Postgres no parte el plan —no hay historia que preservar— sino que
+lo edita en el lugar y le mueve el ancla, así que mover el comienzo **es** un
+cambio aunque ningún campo cambie. Igual o posterior al ancla sigue sin contar:
+eso parte el plan en dos tramos, y dos tramos idénticos no cambian nada.
+
 **Qué día del período propone un plan** lo dice su regla de repetición, cuatro
 columnas nullable: `dia_de_la_semana` (0 domingo a 6 sábado, como `getUTCDay()`
 y como el parser), `semana_del_mes` (1 a 4, o `-1` para la última, nunca 5),

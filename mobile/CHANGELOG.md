@@ -20,6 +20,7 @@ del formato; el texto de cada entrada es el original.
 
 ## [Unreleased]
 ### Changed
+- **Al adelantar el comienzo de una recurrencia, la pantalla lo dice así.** En un plan que ya existe la fecha significa "desde cuándo vale lo que cambies", pero si elegís un día anterior al que el plan empieza no se parte en dos: se mueve entero, porque antes de esa fecha no hay nada que conservar. La línea de ayuda pasa a decir "El plan pasa a empezar el …" en ese caso. Antes, además, guardar solo ese cambio devolvía un error pidiendo al menos un campo a cambiar.
 - **"Nueva recurrencia" abre vacía.** Después de crear una, volver a entrar te mostraba el formulario con lo que acababas de guardar. La pantalla queda montada mientras usás la app y reusaba el borrador anterior; ahora al salir lo olvida, así que la próxima entrada arranca en blanco.
 - **Se fue el aviso de lo que queda por confirmar en otros meses.** Era una línea arriba del listado que las contaba y llevaba a su mes. Las propuestas se siguen viendo en el día que les toca, dentro del mes que estés mirando.
 - **El campo de nota de un movimiento quedó oculto por ahora.** Lo que ya tenías escrito sigue guardado y no se pierde: solo dejó de mostrarse mientras se decide qué lugar tiene en la pantalla. En una recurrencia se sigue viendo.

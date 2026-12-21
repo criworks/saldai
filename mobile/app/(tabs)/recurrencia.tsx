@@ -147,6 +147,11 @@ export default function RecurrenciaScreen() {
 
   const ocupado = creando || editando || terminando
 
+  // Elegir un día anterior al ancla no parte el plan en dos tramos: lo mueve,
+  // porque no hay nada antes que preservar. La línea de ayuda tiene que decir
+  // eso y no "lo que cambies vale desde", que describe el otro caso.
+  const adelantaElComienzo = !!original && !!borrador && borrador.fecha < original.vigente_desde
+
   const cambiar = (cambio: Partial<BorradorDeMovimiento>) => {
     setBorrador((previo) => (previo ? { ...previo, ...cambio } : previo))
   }
@@ -255,7 +260,9 @@ export default function RecurrenciaScreen() {
         </Text>
         <Text className="text-muted-foreground text-base font-normal">
           {original
-            ? `Lo que cambies vale desde el ${isoAChileno(borrador.fecha)}`
+            ? adelantaElComienzo
+              ? `El plan pasa a empezar el ${isoAChileno(borrador.fecha)}`
+              : `Lo que cambies vale desde el ${isoAChileno(borrador.fecha)}`
             : 'Se propone y la confirmás vos. No registra nada solo.'}
         </Text>
       </View>
