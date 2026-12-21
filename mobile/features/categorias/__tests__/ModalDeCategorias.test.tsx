@@ -65,15 +65,16 @@ test('sube con la fila lista para escribir, que es a lo que se abre', async () =
   expect(screen.getByTestId('campo-de-categoria-nombre').props.value).toBe('')
 })
 
-test('las que ya existen se ven, pero no se pueden tocar', async () => {
-  // Están para no crear una repetida y para ver cómo va a quedar la nueva al
-  // lado. Editarlas y borrarlas es cosa de la vista completa: un tacho acá,
-  // encima de un movimiento a medias, es un borrado a ciegas.
+test('no lista las que ya existen: solo el título y la fila nueva', async () => {
+  // La hoja tapa el movimiento que se está escribiendo, así que es lo más baja
+  // posible. Ver, editar y borrar las que ya están es cosa de la vista
+  // completa, donde no hay nada abajo que tapar.
   montar()
 
-  await waitFor(() => expect(screen.getByText('Mercado')).toBeTruthy())
-  expect(screen.getByText('Gatos')).toBeTruthy()
-  expect(screen.queryByLabelText('Renombrar Mercado')).toBeNull()
+  await waitFor(() => expect(screen.getByTestId('campo-de-categoria')).toBeTruthy())
+  expect(screen.getByText('Nueva categoría')).toBeTruthy()
+  expect(screen.queryByText('Mercado')).toBeNull()
+  expect(screen.queryByText('Gatos')).toBeNull()
   expect(screen.queryByTestId('campo-de-categoria-eliminar')).toBeNull()
 })
 
