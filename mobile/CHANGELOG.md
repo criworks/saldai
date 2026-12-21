@@ -20,6 +20,7 @@ del formato; el texto de cada entrada es el original.
 
 ## [Unreleased]
 ### Changed
+- **Se fue el aviso de lo que queda por confirmar en otros meses.** Era una línea arriba del listado que las contaba y llevaba a su mes. Las propuestas se siguen viendo en el día que les toca, dentro del mes que estés mirando.
 - **El campo de nota de un movimiento quedó oculto por ahora.** Lo que ya tenías escrito sigue guardado y no se pierde: solo dejó de mostrarse mientras se decide qué lugar tiene en la pantalla. En una recurrencia se sigue viendo.
 - **Volver es volver a donde entraste.** Eliminabas una recurrencia y la app te dejaba en el listado del mes, no en Recurrencias, que es de donde la habías abierto; lo mismo desde cualquier pantalla abierta desde otra. Ahora el atrás recuerda el camino, sea la flecha de la barra, el botón atrás del teléfono o salir después de guardar o eliminar.
 - **Volver es volver a donde entraste, ahora de verdad.** El ajuste anterior no alcanzó: eliminar una recurrencia abierta desde Recurrencias seguía dejándote en el listado del mes. La app ahora recuerda por dónde pasaste y vuelve ahí, en vez de pedirle al navegador de pestañas un "atrás" que para él significa otra cosa.
