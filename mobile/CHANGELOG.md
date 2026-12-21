@@ -34,6 +34,7 @@ del formato; el texto de cada entrada es el original.
 - **El modal para crear una categoría muestra solo la fila nueva.** Dejó de listar debajo las que ya tenés: entre el teclado y la hoja está el movimiento que estabas escribiendo, y cada fila lo tapaba un poco más. Para verlas, editarlas o borrarlas está la página de Categorías, donde no hay nada abajo que tapar.
 - **Al abrir ese modal, el movimiento se corre hacia arriba y la barra de abajo se va**, igual que cuando escribís con el teclado abierto: el movimiento sigue a la vista por encima de la hoja. Antes el modal abría una ventana aparte y el teclado que se abría ahí adentro era de esa ventana, así que la pantalla de atrás no se enteraba y se quedaba quieta debajo del teclado.
 - **La fila de categorías de la captura llega hasta el borde de la pantalla y scrollea.** Se ven todas las que entren y las demás quedan a un deslizar; el `+` se queda fijo a la izquierda en vez de irse de la pantalla, que es lo que pasaba en cuanto tenías unas pocas categorías.
+- **Con el modal de categoría abierto, el movimiento se va al tope de la pantalla.** Quedaba apoyado sobre la hoja, y entre la hoja y el teclado hay poco alto: arriba del todo se lee entero mientras escribís el nombre de la categoría.
 
 ### Added
 - **Un botón para guardar la categoría**, al final de la fila, además del check del teclado. Sin nombre queda atenuado y no guarda: una categoría sin nombre no se puede listar ni escribir al registrar un movimiento.

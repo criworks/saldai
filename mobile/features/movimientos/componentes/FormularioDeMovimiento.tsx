@@ -114,7 +114,10 @@ export function FormularioDeMovimiento({
   const estiloEspacio = useAnimatedStyle(() => ({
     // `height` llega negativa (el signo sirve para un translateY directo);
     // acá hace falta la magnitud.
-    paddingBottom: Math.max(Math.abs(alturaTeclado.value), espacioFooter),
+    paddingBottom: creandoCategoria ? 0 : Math.max(Math.abs(alturaTeclado.value), espacioFooter),
+    // Arriba del todo el form queda bajo la barra de estado, que es
+    // translúcida: sin este espacio el monto se dibuja debajo de la hora.
+    paddingTop: creandoCategoria ? insets.top : 0,
   }))
 
   useFocusEffect(
@@ -144,7 +147,13 @@ export function FormularioDeMovimiento({
       // sobre el chip de fecha los atiende ese elemento y no llegan acá.
       accessible={false}
       onPress={() => Keyboard.dismiss()}
-      className="flex-1 bg-background justify-end items-center"
+      /*
+        El form vive anclado abajo, contra el footer o contra el teclado. Con
+        el modal de categoría abierto se va al tope: entre la hoja y el teclado
+        queda poco alto, y lo que se está escribiendo tiene que seguir a la
+        vista.
+      */
+      className={`flex-1 bg-background items-center ${creandoCategoria ? 'justify-start' : 'justify-end'}`}
     >
       <Animated.View style={[{ width: '100%' }, estiloEspacio]}>
         <View className="w-full flex-col items-center px-xl pt-3xl pb-lg">
