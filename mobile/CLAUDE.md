@@ -133,6 +133,16 @@ configuraciones perdería el movimiento que está esperando. Esas dos páginas
 tampoco llevan la fila de filtros del mes ni el `+` de la derecha, igual que
 `capacidades`.
 
+**El `<Tabs>` va con `backBehavior="history"`.** El default de React Navigation
+es `firstRoute`: `goBack()` no vuelve a la pantalla anterior sino a la primera
+pestaña, que acá es el listado del mes. Con las pantallas de detalle montadas
+como tabs ocultas eso se nota en cada salida —eliminar una recurrencia dejaba
+al usuario en el listado del mes y no en Recurrencias, de donde la había
+abierto—, y la pantalla no lo puede arreglar: su `router.back()` ya es
+correcto, lo que decide a dónde lleva es el navegador. La línea vale para los
+tres caminos de salida: la flecha del footer, el botón atrás de Android y cada
+`router.back()`.
+
 Los tests viven en `__tests__/` al lado de lo que prueban.
 
 ---
