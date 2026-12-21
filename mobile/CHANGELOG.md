@@ -20,6 +20,7 @@ del formato; el texto de cada entrada es el original.
 
 ## [Unreleased]
 ### Changed
+- **"Nueva recurrencia" abre vacía.** Después de crear una, volver a entrar te mostraba el formulario con lo que acababas de guardar. La pantalla queda montada mientras usás la app y reusaba el borrador anterior; ahora al salir lo olvida, así que la próxima entrada arranca en blanco.
 - **Se fue el aviso de lo que queda por confirmar en otros meses.** Era una línea arriba del listado que las contaba y llevaba a su mes. Las propuestas se siguen viendo en el día que les toca, dentro del mes que estés mirando.
 - **El campo de nota de un movimiento quedó oculto por ahora.** Lo que ya tenías escrito sigue guardado y no se pierde: solo dejó de mostrarse mientras se decide qué lugar tiene en la pantalla. En una recurrencia se sigue viendo.
 - **Volver es volver a donde entraste.** Eliminabas una recurrencia y la app te dejaba en el listado del mes, no en Recurrencias, que es de donde la habías abierto; lo mismo desde cualquier pantalla abierta desde otra. Ahora el atrás recuerda el camino, sea la flecha de la barra, el botón atrás del teléfono o salir después de guardar o eliminar.
