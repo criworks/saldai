@@ -13,3 +13,15 @@ jest.mock('./services/supabase', () => ({ supabase: {} }))
 jest.mock('react-native-keyboard-controller', () =>
   require('react-native-keyboard-controller/jest')
 )
+
+// Los tests esperan a que una query de react-query resuelva, y el default de
+// `waitFor` es un segundo. En el runner de CI, con varios suites repartidos en
+// los mismos cores, ese segundo alcanza para casi todos pero no siempre: ya
+// falló una vez un `waitFor` que espera a que una fila desaparezca cuando
+// llegan las preferencias, y volvió a pasar en verde al re-correr el job sin
+// cambiar nada. Un test que depende de con cuánta carga corre el runner no
+// prueba nada: lo que se mide es la máquina. Subir la paciencia no afloja
+// ninguna aserción —lo que tiene que pasar sigue siendo lo mismo— y un test que
+// de verdad falla sigue fallando, solo que tarda más en decirlo.
+const { configure } = require('@testing-library/react-native')
+configure({ asyncUtilTimeout: 5000 })
