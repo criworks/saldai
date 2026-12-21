@@ -587,3 +587,28 @@ PR de los switches de preferencias · noviembre 2026
   `weight="fill"`. Para cualquier otro peso va por prop, desde los tokens. Es la
   misma clase de falla que los globs de Tailwind: algo que parece configurado
   igual que lo de al lado y no lo está.
+
+## "No cambió nada" tiene que mirar también el parámetro de la acción
+
+PR de mover el comienzo de una recurrencia · diciembre 2026
+
+- **Síntoma**: una recurrencia creada para empezar el 1 de enero no se podía
+  adelantar al 30 de diciembre. Al guardar, la app respondía que había que
+  mandar al menos un cambio, como si no se hubiera tocado nada.
+- **Causa**: `validarCambioDePlan` rechaza un `PATCH` que no cambie ningún
+  campo del plan, y `desde` no es uno de ellos: es el parámetro que distingue
+  "editar de aquí en adelante" de las otras acciones. El único campo que la
+  persona cambió era justamente ese, así que `algoCambia` quedaba en `false`.
+- **Por qué no se notaba**: la función de Postgres ya resolvía bien el caso
+  —con `p_desde <= vigente_desde` edita el plan en el lugar y le mueve el
+  ancla—, así que leyendo el SQL la capacidad parecía estar completa. La
+  validación que la bloqueaba está dos capas más arriba y su mensaje habla de
+  campos, no de fechas, con lo que el error se lee como un problema del
+  formulario.
+- **Arreglo**: un `desde` anterior al ancla cuenta como cambio por sí solo.
+  Igual o posterior sigue sin contar, porque eso parte el plan en dos tramos y
+  dos tramos idénticos no cambian nada.
+- **Regla**: cuando un parámetro de la acción es además un valor que la persona
+  edita en la misma pantalla, la guarda de "no cambió nada" tiene que incluirlo.
+  Si no, la única edición posible en ese caso queda prohibida por una
+  comprobación que ni siquiera lo mira.

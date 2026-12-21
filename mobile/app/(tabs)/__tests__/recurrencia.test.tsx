@@ -35,6 +35,24 @@ jest.mock('expo-router', () => ({
   },
 }))
 
+// El calendario nativo no se puede tocar desde un test, así que acá es un botón
+// que devuelve una fecha fija: lo que se prueba es qué hace la pantalla con el
+// día elegido, no el calendario.
+const mockDiaElegido = new Date(2026, 11, 30)
+jest.mock('@react-native-community/datetimepicker', () => {
+  const React = require('react')
+  const { Pressable, Text } = require('react-native')
+  return {
+    __esModule: true,
+    default: ({ onChange }: { onChange: (evento: unknown, dia: Date) => void }) =>
+      React.createElement(
+        Pressable,
+        { accessibilityLabel: 'Elegir día', onPress: () => onChange({}, mockDiaElegido) },
+        React.createElement(Text, null, 'Elegir día')
+      ),
+  }
+})
+
 const planesMock = fetchRecurrencias as jest.MockedFunction<typeof fetchRecurrencias>
 const crearMock = crearRecurrencia as jest.MockedFunction<typeof crearRecurrencia>
 const editarMock = editarRecurrencia as jest.MockedFunction<typeof editarRecurrencia>
@@ -198,6 +216,31 @@ describe('un plan que ya existe', () => {
     expect(cambio.desde.endsWith('-05')).toBe(true)
     expect(cambio.desde >= hoyIso).toBe(true)
     expect(mockVolver).toHaveBeenCalled()
+  })
+
+  test('adelantar el comienzo se guarda y la pantalla lo dice así', async () => {
+    // Un plan que todavía no propuso nada, creado para empezar en 2027 y que se
+    // quiere adelantar a diciembre. Antes elegir el día y nada más respondía
+    // "hay que mandar al menos un campo a cambiar", porque el comienzo no es
+    // uno de los campos del plan.
+    planesMock.mockResolvedValue({
+      ok: true,
+      errores: [],
+      advertencias: [],
+      datos: [{ ...PLAN, vigente_desde: '2027-01-01' }],
+    })
+    montar()
+    await screen.findByDisplayValue('arriendo')
+
+    await userEvent.press(screen.getByLabelText('Fecha'))
+    await userEvent.press(screen.getByLabelText('Elegir día'))
+
+    expect(screen.getByText('El plan pasa a empezar el 30/12/2026')).toBeTruthy()
+
+    tocarCheck()
+
+    await waitFor(() => expect(editarMock).toHaveBeenCalled())
+    expect(editarMock.mock.calls[0][1].desde).toBe('2026-12-30')
   })
 
   test('el tacho lo termina, avisando que no borra movimientos', async () => {

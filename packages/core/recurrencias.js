@@ -712,6 +712,18 @@ function validarCambioDePlan(plan, cambio, opciones = {}) {
     }
   }
 
+  // Adelantar el comienzo del plan es un cambio por sí solo. Con `desde`
+  // anterior al ancla no hay historia que preservar, así que
+  // `editar_recurrencia_desde` edita el plan en el lugar y le mueve
+  // `vigente_desde`: el plan pasa a proponer fechas que antes no proponía. Sin
+  // esto, mover el comienzo y nada más respondía "hay que mandar al menos un
+  // campo a cambiar", porque `desde` no es uno de los campos del plan. Igual o
+  // posterior al ancla no cuenta: eso parte el plan en dos tramos, y si los dos
+  // son idénticos no cambió nada.
+  if (esFechaIso(cambio.desde) && String(cambio.desde).trim() < plan.vigente_desde) {
+    algoCambia = true
+  }
+
   if (
     errores.length === 0 &&
     siguiente.vigenteHasta &&

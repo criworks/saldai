@@ -331,3 +331,26 @@ test('la regla en null vuelve a derivar del ancla', () => {
   assert.strictEqual(resultado.ok, true)
   assert.deepStrictEqual(resultado.plan.repeticion, SIN_REPETICION)
 })
+
+// ── Mover el comienzo del plan ──────────────────────────────────────────────
+//
+// Es el caso de un plan que todavía no propuso nada: se creó para empezar más
+// adelante y se lo quiere adelantar, sin tocarle ningún otro campo.
+
+test('adelantar el comienzo del plan es un cambio por sí solo', () => {
+  const resultado = validarCambioDePlan(plan({ vigente_desde: '2027-01-01' }), {
+    desde: '2026-12-30',
+  })
+
+  assert.strictEqual(resultado.ok, true)
+  assert.strictEqual(resultado.desde, '2026-12-30')
+})
+
+test('correr el comienzo hacia adelante sin cambiar nada más no es un cambio', () => {
+  const resultado = validarCambioDePlan(plan({ vigente_desde: '2026-01-06' }), {
+    desde: '2026-03-01',
+  })
+
+  assert.strictEqual(resultado.ok, false)
+  assert.match(resultado.errores.join(' '), /al menos un campo/)
+})
