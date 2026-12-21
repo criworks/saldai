@@ -298,7 +298,14 @@ export default function MovimientoScreen() {
         fechaTexto={isoAChileno(borrador.fecha)}
         fechaDelPicker={diaDesdeIso(borrador.fecha)}
         onElegirFecha={(elegida) => cambiar({ fecha: isoDelDia(elegida) })}
-        mostrarNotas
+        /*
+          El campo de nota está oculto por pedido de producto, hasta que se
+          decida qué lugar tiene en la pantalla. No se borró nada: la columna
+          sigue ahí, el borrador la arrastra y `cambioPendiente` no la manda si
+          no cambió, así que una nota ya guardada se conserva. El formulario
+          sigue sabiendo dibujarla —la recurrencia la muestra— y volver a
+          mostrarla acá es devolver `mostrarNotas`.
+        */
         ocupado={ocupado}
         accionesDeLaFila={
           recurrenciasVisibles ? (
