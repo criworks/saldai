@@ -13,6 +13,7 @@ import { colors, SIN_CATEGORIA } from '@/constants/theme'
 import {
   agruparPorDia,
   EncabezadoDelMes,
+  ESPACIO_PARA_EL_FOOTER,
   ExpenseItem,
   useFilter,
   useMovimientos,
@@ -100,7 +101,7 @@ export default function DashboardScreen() {
   }
 
   const insets = useSafeAreaInsets()
-  const listPaddingBottom = 220 + insets.bottom;
+  const listPaddingBottom = ESPACIO_PARA_EL_FOOTER + insets.bottom;
 
   const movimientosVisibles = useMemo(() => {
     const delMes = datos?.datos ?? []

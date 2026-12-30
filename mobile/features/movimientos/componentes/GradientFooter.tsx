@@ -7,7 +7,7 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SIN_CATEGORIA } from '@saldai/core';
-import { colors, withAlpha } from '@/constants/theme';
+import { colors, spacing, withAlpha } from '@/constants/theme';
 import { emojiDeCategoria, useCategorias } from '@/features/categorias';
 import { useVolver } from '@/features/navegacion';
 import { usePreferencias } from '@/features/perfil';
@@ -306,12 +306,18 @@ export function GradientFooter(props: BottomTabBarProps) {
       {hasSubmenus ? (
         <LinearGradient
           // El fondo de la app, de transparente a opaco, para que el footer
-          // se funda con la pantalla en vez de cortarla.
-          colors={[withAlpha(colors.bg, 0), withAlpha(colors.bg, 0.95), colors.bg, colors.bg]}
-          locations={[0, 0.2, 0.7, 1]}
+          // se funda con la pantalla en vez de cortarla. El fade es una
+          // fracción del alto y no una medida fija: así baja junto con el
+          // footer en vez de quedar un corte duro arriba de las burbujas.
+          colors={[withAlpha(colors.bg, 0), withAlpha(colors.bg, 0.9), colors.bg, colors.bg]}
+          locations={[0, 0.25, 0.55, 1]}
           className="justify-end w-full"
           style={{
-            paddingTop: 80, // Espacio superior para crear el efecto fade largo
+            // El footer tapa el contenido en vez de empujarlo, así que cada
+            // píxel de más acá arriba es un movimiento que queda debajo del
+            // degradado y no se puede tocar. Alcanza con separar las burbujas
+            // del borde.
+            paddingTop: spacing.lg,
             paddingBottom: safePaddingBottom
           }}
         >
