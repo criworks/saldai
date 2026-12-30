@@ -6,7 +6,12 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect } from '@react-navigation/native';
 import { formatearMonto } from '@saldai/core';
 import { colors, MESES } from '@/constants/theme';
-import { consultaDelMes, fetchMovimientosAnuales, useMovimientos } from '@/features/movimientos';
+import {
+  consultaDelMes,
+  ESPACIO_PARA_EL_FOOTER,
+  fetchMovimientosAnuales,
+  useMovimientos,
+} from '@/features/movimientos';
 import { llaves } from '@/lib/consultas';
 import { Alert } from '@/components/ui/Alert';
 
@@ -64,7 +69,7 @@ export default function MesesScreen() {
     rowPairs.push([i, i + 1]);
   }
 
-  const listPaddingBottom = 220 + insets.bottom;
+  const listPaddingBottom = ESPACIO_PARA_EL_FOOTER + insets.bottom;
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-background">

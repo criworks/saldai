@@ -5,7 +5,13 @@ import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Alert } from '@/components/ui/Alert'
 import { colors } from '@/constants/theme'
-import { EncabezadoDelMes, ExpenseItem, useFilter, useMovimientos } from '@/features/movimientos'
+import {
+  EncabezadoDelMes,
+  ESPACIO_PARA_EL_FOOTER,
+  ExpenseItem,
+  useFilter,
+  useMovimientos,
+} from '@/features/movimientos'
 import { emojiDeCategoria, useCategorias } from '@/features/categorias'
 import { usePreferencias } from '@/features/perfil'
 
@@ -30,7 +36,7 @@ export default function PorCategoriaScreen() {
   const { categorias: categoriasPropias } = useCategorias()
 
   const insets = useSafeAreaInsets()
-  const listPaddingBottom = 220 + insets.bottom
+  const listPaddingBottom = ESPACIO_PARA_EL_FOOTER + insets.bottom
 
   const verMovimientosDe = (categoria: string) => {
     setSelectedCategory(categoria)
