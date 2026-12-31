@@ -8,6 +8,8 @@ import { MESES } from '@/constants/theme'
 export interface EncabezadoDelMesProps {
   /** El mes que se está mirando, de 1 a 12. */
   mes: number
+  /** El año que se está mirando. Se escribe solo cuando no es el de hoy. */
+  anio?: number
   /** El total a mostrar debajo del nombre del mes. */
   total: number
   /** La primera carga del mes: en vez del mes y el total van dos barras. */
@@ -22,9 +24,17 @@ export interface EncabezadoDelMesProps {
  * movimientos y el desglose por categoría, y en las dos es el mismo bloque con
  * el mismo destino. El total lo decide la pantalla: en el listado filtrado es
  * el de lo que se ve, no el del mes.
+ *
+ * El año va al lado del mes solo cuando no es el del calendario. Mientras la
+ * app miraba un año fijo, "Octubre" alcanzaba; ahora que se puede abrir octubre
+ * de hace dos años, el nombre solo no dice cuál de los dos se está mirando, y
+ * escribirlo siempre le pondría el año a la pantalla que se usa todos los días.
  */
-export function EncabezadoDelMes({ mes, total, loading }: EncabezadoDelMesProps) {
+export function EncabezadoDelMes({ mes, anio, total, loading }: EncabezadoDelMesProps) {
   const router = useRouter()
+
+  const otroAnio = anio !== undefined && anio !== new Date().getFullYear()
+  const titulo = otroAnio ? `${MESES[mes - 1]} ${anio}` : MESES[mes - 1]
 
   return (
     <View className="w-full flex-col pt-xl pb-lg">
@@ -38,11 +48,11 @@ export function EncabezadoDelMes({ mes, total, loading }: EncabezadoDelMesProps)
           <Pressable
             className="flex-row items-center justify-start gap-xs active:opacity-80 py-2 -ml-2 px-2 rounded-md"
             accessibilityRole="button"
-            accessibilityLabel={`${MESES[mes - 1]}, elegir otro mes`}
+            accessibilityLabel={`${titulo}, elegir otro mes`}
             onPress={() => router.navigate('/meses')}
           >
             <Text className="text-muted-foreground text-title font-normal leading-[normal]">
-              {MESES[mes - 1]}
+              {titulo}
             </Text>
             <CaretRight size={20} className="text-muted-foreground" weight="bold" />
           </Pressable>

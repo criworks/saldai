@@ -119,7 +119,7 @@ test('pide por adelantado el mes anterior, así abrirlo no muestra el esqueleto'
   expect(pedidosDe(4)).toBe(1)
 })
 
-test('enero no adelanta diciembre, porque la app todavía no cruza de año', async () => {
+test('desde enero el mes que se adelanta es diciembre del año anterior', async () => {
   const { result } = montar()
   await waitFor(() => expect(result.current.loading).toBe(false))
 
@@ -129,7 +129,23 @@ test('enero no adelanta diciembre, porque la app todavía no cruza de año', asy
   await waitFor(() => expect(result.current.totalMes).toBe(1000))
 
   const anio = new Date().getFullYear()
-  expect(fetchMock).not.toHaveBeenCalledWith(12, anio - 1)
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(12, anio - 1))
+})
+
+test('cambiar de año deja el mes donde estaba y pide ese mes del año nuevo', async () => {
+  const { result } = montar()
+  await waitFor(() => expect(result.current.loading).toBe(false))
+
+  const mes = result.current.mes
+  const anio = new Date().getFullYear()
+
+  await act(async () => {
+    result.current.setAnio(anio - 2)
+  })
+
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(mes, anio - 2))
+  expect(result.current.mes).toBe(mes)
+  expect(result.current.anio).toBe(anio - 2)
 })
 
 test('agrupa por categoría, de mayor a menor', async () => {

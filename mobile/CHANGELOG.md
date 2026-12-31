@@ -43,6 +43,7 @@ del formato; el texto de cada entrada es el original.
 - **Con el modal de categoría abierto, el movimiento se va al tope de la pantalla.** Quedaba apoyado sobre la hoja, y entre la hoja y el teclado hay poco alto: arriba del todo se lee entero mientras escribís el nombre de la categoría.
 
 ### Added
+- **La vista de meses ya no se queda en el año en curso.** El año de arriba abre una hoja con los años elegibles —los cinco anteriores y el que viene— y al elegir uno la grilla pasa a mostrar sus doce meses, con el mes que estabas mirando. Cuando el mes abierto no es de este año, su encabezado lo dice: "Octubre 2024".
 - **Un botón para guardar la categoría**, al final de la fila, además del check del teclado. Sin nombre queda atenuado y no guarda: una categoría sin nombre no se puede listar ni escribir al registrar un movimiento.
 - **Tocar una categoría guardada la abre para editarla**, en su misma fila y con la misma forma con la que se crea. Sus botones son la "x" y un tacho; en cuanto cambiás algo, **el tacho se convierte en el check** de guardar. Se compara contra lo guardado, así que escribir una letra y borrarla devuelve el tacho.
 - **Eliminar una categoría pregunta antes**, con el diálogo de siempre, y aclara que tus movimientos no se borran: "eliminar" al lado de una categoría se lee como borrar lo que está clasificado con ella.

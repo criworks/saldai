@@ -30,7 +30,7 @@ import { usePreferencias } from '@/features/perfil'
  */
 export default function PorCategoriaScreen() {
   const router = useRouter()
-  const { mes, categorias, loading, refreshing, error, fetchMovimientos, totalMes } = useMovimientos()
+  const { mes, anio, categorias, loading, refreshing, error, fetchMovimientos, totalMes } = useMovimientos()
   const { setSelectedCategory } = useFilter()
   const { categoriasVisibles } = usePreferencias()
   const { categorias: categoriasPropias } = useCategorias()
@@ -81,7 +81,7 @@ export default function PorCategoriaScreen() {
     return (
       <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-background">
         <View className="flex-1 px-xl pt-4xl">
-          <EncabezadoDelMes mes={mes} total={totalMes} />
+          <EncabezadoDelMes mes={mes} anio={anio} total={totalMes} />
           <Text className="text-muted-foreground text-body font-normal pt-xl">
             Las categorías están apagadas. Se prenden en Configuraciones.
           </Text>
@@ -110,7 +110,7 @@ export default function PorCategoriaScreen() {
           />
         }
         showsVerticalScrollIndicator={false}
-        ListHeaderComponent={<EncabezadoDelMes mes={mes} total={totalMes} loading={loading} />}
+        ListHeaderComponent={<EncabezadoDelMes mes={mes} anio={anio} total={totalMes} loading={loading} />}
         ListEmptyComponent={vacio}
         ItemSeparatorComponent={() => <View className="h-xl" />}
         renderItem={({ item: [categoria, info] }) => (
