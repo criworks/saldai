@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { SignOut, Trash } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { ActivityIndicator, Alert as RNAlert, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Alert } from '@/components/ui/Alert';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { MenuItem } from '@/components/ui/MenuItem';
@@ -13,8 +13,13 @@ import { useAuth } from '@/features/auth';
 import { eliminarPerfil, usePreferencias } from '@/features/perfil';
 import { colors } from '@/constants/theme';
 import { nombreDeZonaMostrada } from '@/lib/zona';
+import { ESPACIO_PARA_EL_FOOTER_SIMPLE } from '@/features/movimientos';
 
 export default function ConfigurationsScreen() {
+  // La app se dibuja debajo de la barra de navegación de Android, así que el
+  // footer se corre hacia arriba tanto como mida esa barra.
+  const insets = useSafeAreaInsets();
+
   const { signOut, session } = useAuth();
   const router = useRouter();
 
@@ -124,7 +129,7 @@ export default function ConfigurationsScreen() {
 
       <ScrollView
         contentContainerStyle={{
-          paddingBottom: 160, // Suficiente espacio para el footer
+          paddingBottom: ESPACIO_PARA_EL_FOOTER_SIMPLE + insets.bottom,
           paddingTop: 40, // 3xl
           paddingHorizontal: 24, // xl
           alignItems: 'center',

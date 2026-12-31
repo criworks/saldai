@@ -3,11 +3,12 @@ import { useRouter } from 'expo-router';
 import { Plus } from 'phosphor-react-native';
 import React from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Alert } from '@/components/ui/Alert';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { colors } from '@/constants/theme';
 import { descripcionDeFrecuencia, useRecurrencias } from '@/features/recurrencias';
+import { ESPACIO_PARA_EL_FOOTER_SIMPLE } from '@/features/movimientos';
 
 /**
  * Los planes de recurrencia del perfil: la lista.
@@ -22,6 +23,10 @@ import { descripcionDeFrecuencia, useRecurrencias } from '@/features/recurrencia
  * confirmar —en el mes— es lo que crea el movimiento.
  */
 export default function RecurrenciasScreen() {
+  // La app se dibuja debajo de la barra de navegación de Android, así que el
+  // footer se corre hacia arriba tanto como mida esa barra.
+  const insets = useSafeAreaInsets();
+
   const { recurrencias, cargando, error } = useRecurrencias();
   const router = useRouter();
 
@@ -36,7 +41,11 @@ export default function RecurrenciasScreen() {
       <FlatList
         data={recurrencias}
         keyExtractor={(plan) => plan.id}
-        contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 40, paddingBottom: 160 }}
+        contentContainerStyle={{
+          paddingHorizontal: 24,
+          paddingTop: 40,
+          paddingBottom: ESPACIO_PARA_EL_FOOTER_SIMPLE + insets.bottom,
+        }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={

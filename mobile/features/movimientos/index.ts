@@ -10,7 +10,11 @@ export type { CategoriaInfo, DatosResponse, Movimiento } from './MovimientosCont
 export { FilterProvider, useFilter } from './FilterContext'
 export { useMovimientoMutation } from './useMovimientoMutation'
 export { consultaDelMes } from './consultaDelMes'
-export { ESPACIO_PARA_EL_FOOTER } from './espacioDelFooter'
+export {
+  ALTO_DEL_FOOTER_SIMPLE,
+  ESPACIO_PARA_EL_FOOTER,
+  ESPACIO_PARA_EL_FOOTER_SIMPLE,
+} from './espacioDelFooter'
 export { crearMovimiento, fetchMovimientosAnuales, fetchMovimientosPorMes } from './api'
 export { borradorDe, cambioPendiente, hayAlgoQueGuardar, montoEItemValidos } from './edicion'
 export type { BorradorDeMovimiento, SujetoDelBorrador } from './edicion'

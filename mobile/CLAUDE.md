@@ -252,10 +252,11 @@ Hace falta un build nuevo cuando:
   Las principales hoy: `react-native-keyboard-controller`,
   `react-native-reanimated`, `react-native-screens`, `react-native-svg`,
   `react-native-safe-area-context`, `expo-secure-store`, `expo-font`,
-  `expo-linear-gradient`, `@react-native-community/datetimepicker`.
+  `expo-linear-gradient`, `expo-navigation-bar`,
+  `@react-native-community/datetimepicker`.
 - Cambia en `app.json` o `app.config.js` algo que toca el binario: `plugins`,
   `package` / `bundleIdentifier`, `scheme`, iconos y splash,
-  `edgeToEdgeEnabled`, `newArchEnabled`, permisos.
+  `edgeToEdgeEnabled`, `androidNavigationBar`, `newArchEnabled`, permisos.
 - Sube el SDK de Expo o la versión de React Native.
 
 No hace falta cuando cambia `mobile/.env`: eso pide `npm run start:clear`,
@@ -362,6 +363,30 @@ en el mismo lugar en todas las filas de la lista no hay una fila distinta que
 explicar. **Se entra con la capacidad apagada igual**, que antes tampoco se
 podía: la página es donde se ve qué hay guardado, y es lo que se quiere mirar
 antes de prenderla.
+
+**El footer y la barra de navegación de Android.** El footer (`GradientFooter`)
+está en `position: absolute`: no empuja el contenido, lo tapa, y su degradado es
+una vista que recibe el toque, así que lo que queda debajo se ve pero no se
+puede tocar. Cada lista reserva ese espacio abajo con las constantes de
+`features/movimientos/espacioDelFooter.ts` —`ESPACIO_PARA_EL_FOOTER` para los
+listados del mes, que llevan las burbujas de categoría, y
+`ESPACIO_PARA_EL_FOOTER_SIMPLE` para las pantallas de ajuste— **más
+`insets.bottom` siempre**: la app es edge-to-edge, se dibuja debajo de la barra
+de navegación del sistema y el footer se corre hacia arriba tanto como mida esa
+barra, que va de unos 24 px con gestos a unos 48 con los tres botones. Un número
+fijo ahí es un bug esperando a un teléfono con la otra navegación. Lo mismo vale
+para cualquier hoja que suba desde abajo (`ModalInferior`): el espacio va en su
+contenido y no en el contenedor, para que el fondo siga llegando al borde.
+
+Que esa barra **no se vea blanca sobre la app oscura** son dos cosas, y ninguna
+es un color: bajo edge-to-edge Android ignora el color de la barra.
+`androidNavigationBar.enforceContrast` en `false` (en `app.json`) le saca el velo
+translúcido que el sistema le pone encima para que sus botones contrasten, y
+`NavigationBar.setButtonStyleAsync('light')` en el layout raíz fuerza los iconos
+claros. La llamada en código no es redundante con `barStyle`: `barStyle` escribe
+`windowLightNavigationBar` en el tema de la app, y el tema del que hereda ya lo
+trae en `true` con el teléfono en modo claro, así que sacarlo del nuestro no
+apaga el del padre.
 
 ---
 

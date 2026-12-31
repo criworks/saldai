@@ -3,6 +3,8 @@ import React, { ReactNode, useEffect } from 'react';
 import { BackHandler, Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { spacing } from '@/constants/theme';
 
 interface ModalInferiorProps {
   visible: boolean;
@@ -62,6 +64,15 @@ export function ModalInferior({
     paddingBottom: Math.abs(alturaTeclado.value),
   }));
 
+  // La hoja se apoya en el borde de la pantalla, y ahí abajo está la barra de
+  // navegación de Android, que la app dibuja por debajo: con los tres botones
+  // son unos 48 px tapando el final de la hoja. El espacio va en el contenido y
+  // no en el contenedor para que el fondo de la hoja siga llegando al borde, en
+  // vez de cortarse y dejar ver la pantalla de atrás en esa franja. Con el
+  // teclado abierto la hoja va más arriba y esto queda como aire de más abajo
+  // del todo, que es barato al lado de tener los botones tapados.
+  const insets = useSafeAreaInsets();
+
   if (!visible) return null;
 
   return (
@@ -82,7 +93,10 @@ export function ModalInferior({
           accessibilityLabel="Cancelar"
           testID="modal-cancelar"
         />
-        <View className="w-full px-[30px] pt-[30px] pb-10 flex-col items-center gap-xxl rounded-t-[30px] bg-card">
+        <View
+          className="w-full px-[30px] pt-[30px] flex-col items-center gap-xxl rounded-t-[30px] bg-card"
+          style={{ paddingBottom: spacing['3xl'] + insets.bottom }}
+        >
           {children}
         </View>
       </Animated.View>

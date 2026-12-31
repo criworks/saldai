@@ -3,7 +3,7 @@ import { validarCategoriaPropia } from '@saldai/core';
 import { Plus, Trash } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Alert } from '@/components/ui/Alert';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { Switch } from '@/components/ui/Switch';
@@ -15,6 +15,7 @@ import {
   useCategorias,
 } from '@/features/categorias';
 import { usePreferencias } from '@/features/perfil';
+import { ESPACIO_PARA_EL_FOOTER_SIMPLE } from '@/features/movimientos';
 
 /** Lo que se está escribiendo. `id` en `null` es una categoría nueva. */
 interface EnEdicion {
@@ -54,6 +55,10 @@ const MUESTRA = ['☕', '🏠', '🛒', '💳'];
  * es la vista completa, la única desde donde se editan y se borran.
  */
 export default function CapacidadCategoriasScreen() {
+  // La app se dibuja debajo de la barra de navegación de Android, así que el
+  // footer se corre hacia arriba tanto como mida esa barra.
+  const insets = useSafeAreaInsets();
+
   const { categoriasVisibles, guardar, guardando } = usePreferencias();
   const {
     categorias,
@@ -118,7 +123,7 @@ export default function CapacidadCategoriasScreen() {
         contentContainerStyle={{
           paddingHorizontal: 24, // xl
           paddingTop: 40, // 3xl
-          paddingBottom: 160, // Suficiente espacio para el footer
+          paddingBottom: ESPACIO_PARA_EL_FOOTER_SIMPLE + insets.bottom,
         }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
