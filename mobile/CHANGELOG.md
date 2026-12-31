@@ -54,6 +54,8 @@ del formato; el texto de cada entrada es el original.
 
 ### Fixed
 - **El último movimiento del mes se puede tocar.** Al llegar al final del listado quedaba debajo del footer: se veía asomando entre el degradado, pero el toque no le llegaba. La barra de abajo bajó de altura —ahora son 16 px desde su borde hasta las burbujas de categoría, en vez de 80— el fade se acomodó a ese alto nuevo para que no se vea cortado, y las listas del mes, de meses y del desglose por categoría dejan más aire abajo para que la última fila termine arriba del degradado y no adentro.
+- **La barra de navegación de Android deja de taparle el final a la app.** La app se dibuja por debajo de esa barra, así que el espacio que las pantallas dejaban abajo tenía que crecer con ella y era un número fijo: con los tres botones, las últimas filas de Configuraciones, Capacidades, Categorías, Métodos de pago, Recurrencias, Zona horaria y Mes contable quedaban debajo del footer, y el final de cualquier hoja que sube desde abajo —los modales, el selector de año, el de recurrencia— quedaba detrás de los botones del teléfono.
+- **La barra de navegación de Android ya no se ve blanca sobre la app oscura.** El sistema le ponía encima un velo para que sus botones contrastaran, y ese velo seguía el modo claro u oscuro del teléfono, no el de la app. Ahora la barra queda transparente, con el fondo oscuro de la app detrás, y sus iconos se fuerzan claros para que se vean igual con el teléfono en claro.
 
 ## [1.9.0] - 2026-12-17
 ### Added

@@ -49,6 +49,41 @@ https://claude.ai/artifact/6H1LTgBbkuVTwSTDFuUR5G
 
 ---
 
+## El velo blanco de la barra de Android lo pone el sistema, y sigue el tema del teléfono
+
+PR de la convivencia con la barra de navegación · diciembre 2026
+
+- **Síntoma**: "el footer del celu me tapa parte de la app" y "es blanco, según
+  mi configuración del celu; tener la app en color oscuro y un footer blanco, na
+  que ver".
+- **Causa**: dos cosas distintas que se ven como una. La app es edge-to-edge
+  (`android.edgeToEdgeEnabled`), así que se dibuja **debajo** de la barra de
+  navegación: el espacio que cada pantalla deja abajo tiene que crecer con esa
+  barra, y ocho pantallas lo tenían escrito como un `160` fijo, que alcanza con
+  gestos (unos 24 px) y no con los tres botones (unos 48). Lo blanco es otra
+  cosa: el sistema le pone encima un velo translúcido para que sus botones
+  contrasten (`android:enforceNavigationBarContrast`), y tanto ese velo como el
+  color de los iconos salen del tema `DayNight`, que sigue el modo claro u
+  oscuro **del teléfono** y no el de la app.
+- **Por qué no se notaba**: no hay nada que lo agarre. El typecheck y los tests
+  no miden píxeles, y el emulador y el teléfono de quien prueba suelen estar en
+  el mismo modo y con la misma navegación, así que el caso que falla es la
+  combinación del otro —teléfono en claro, tres botones— y no aparece nunca
+  hasta que lo abre alguien así.
+- **Arreglo**: el espacio de abajo salió de una constante que las pantallas
+  suman a `insets.bottom`, y las hojas que suben desde abajo padean su contenido
+  con ese inset sin cortar su fondo. Para el color: `androidNavigationBar.enforceContrast`
+  en `false` saca el velo, y los iconos se fuerzan claros con
+  `NavigationBar.setButtonStyleAsync('light')` en el layout raíz.
+- **Regla**: en edge-to-edge, **un número fijo abajo es un bug esperando a un
+  teléfono distinto**: lo que se reserve se suma a `insets.bottom` siempre. Y lo
+  que se ve de las barras del sistema no se configura con colores —bajo
+  edge-to-edge el color de la barra se ignora— sino con las dos palancas que
+  quedan: el contraste forzado y el estilo de los iconos. `barStyle` en
+  `app.json` escribe `windowLightNavigationBar` en el tema de la app, pero el
+  tema del que hereda ya lo trae puesto en modo claro, así que sacarlo del
+  nuestro no apaga el del padre: lo que decide es la llamada en código.
+
 ## En un tab navigator, volver atrás va a la primera pestaña
 
 PR del volver a la pantalla de origen · diciembre 2026

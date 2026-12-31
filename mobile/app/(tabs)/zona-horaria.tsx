@@ -2,12 +2,13 @@ import { buscarZonas, catalogoDeZonas, etiquetaDeDesplazamiento, type ZonaDelCat
 import { Check } from 'phosphor-react-native';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, SectionList, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Alert } from '@/components/ui/Alert';
 import { Buscador } from '@/components/ui/Buscador';
 import { colors } from '@/constants/theme';
 import { usePreferencias } from '@/features/perfil';
 import { zonaDelDispositivo } from '@/lib/zona';
+import { ESPACIO_PARA_EL_FOOTER_SIMPLE } from '@/features/movimientos';
 
 /** La fila de arriba: no guarda zona y deja que se use la del aparato. */
 const AUTOMATICA = '__automatica__';
@@ -15,6 +16,10 @@ const AUTOMATICA = '__automatica__';
 type Fila = { clave: string; zona: string | null; nombre: string; detalle: string };
 
 export default function ZonaHorariaScreen() {
+  // La app se dibuja debajo de la barra de navegación de Android, así que el
+  // footer se corre hacia arriba tanto como mida esa barra.
+  const insets = useSafeAreaInsets();
+
   const { zonaElegida, guardar, guardando, cargando, error, errorAlGuardar } = usePreferencias();
   const [texto, setTexto] = useState('');
 
@@ -97,7 +102,10 @@ export default function ZonaHorariaScreen() {
           stickySectionHeadersEnabled={false}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 160 }}
+          contentContainerStyle={{
+            paddingHorizontal: 24,
+            paddingBottom: ESPACIO_PARA_EL_FOOTER_SIMPLE + insets.bottom,
+          }}
           ListEmptyComponent={
             <Text className="text-muted-foreground text-body font-normal pt-xl">
               No hay ninguna zona que coincida.

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ESPACIO_PARA_EL_FOOTER_SIMPLE } from '@/features/movimientos';
 
 /**
  * Capacidades > Métodos de pago: la página de la capacidad.
@@ -20,13 +21,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
  * adentro: el título va en `text-xxl` y apagado, no en el de una pantalla raíz.
  */
 export default function CapacidadMetodosScreen() {
+  // La app se dibuja debajo de la barra de navegación de Android, así que el
+  // footer se corre hacia arriba tanto como mida esa barra.
+  const insets = useSafeAreaInsets();
+
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: 24, // xl
           paddingTop: 40, // 3xl
-          paddingBottom: 160, // Suficiente espacio para el footer
+          paddingBottom: ESPACIO_PARA_EL_FOOTER_SIMPLE + insets.bottom,
         }}
         showsVerticalScrollIndicator={false}
       >

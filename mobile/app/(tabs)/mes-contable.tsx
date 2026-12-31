@@ -1,9 +1,10 @@
 import { Bell } from 'phosphor-react-native';
 import React from 'react';
 import { Pressable, ScrollView, Text, View, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Rect, Path, Mask, LinearGradient, Stop, G, Defs } from 'react-native-svg';
 import { colors } from '@/constants/theme';
+import { ESPACIO_PARA_EL_FOOTER_SIMPLE } from '@/features/movimientos';
 
 // Custom Illustration Component based on provided SVG for Mes Contable
 function MesContableIllustration() {
@@ -37,6 +38,10 @@ function MesContableIllustration() {
 }
 
 export default function FakeDoorMesContableScreen() {
+  // La app se dibuja debajo de la barra de navegación de Android, así que el
+  // footer se corre hacia arriba tanto como mida esa barra.
+  const insets = useSafeAreaInsets();
+
   const handleAvisenme = () => {
     Alert.alert(
       "¡Gracias por tu interés!",
@@ -51,7 +56,7 @@ export default function FakeDoorMesContableScreen() {
           flexGrow: 1,
           justifyContent: 'center',
           alignItems: 'center',
-          paddingBottom: 160,
+          paddingBottom: ESPACIO_PARA_EL_FOOTER_SIMPLE + insets.bottom,
         }}
         showsVerticalScrollIndicator={false}
       >

@@ -3,9 +3,20 @@ import type { CategoriasPropias, RespuestaDeCategoria } from '@saldai/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import React, { ReactNode } from 'react'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 import { crearCategoria, fetchCategorias } from '../api'
 import { ModalDeCategorias } from '../componentes/ModalDeCategorias'
+
+/**
+ * Medidas a mano y no `initialWindowMetrics`, que en los tests viene en `null`:
+ * sin métricas iniciales el provider no dibuja a sus hijos hasta medir, y el
+ * árbol queda vacío. El inset de abajo es el de un Android con gestos.
+ */
+const METRICAS = {
+  frame: { x: 0, y: 0, width: 412, height: 917 },
+  insets: { top: 24, left: 0, right: 0, bottom: 24 },
+}
 
 const fetchCategoriasMock = fetchCategorias as jest.MockedFunction<typeof fetchCategorias>
 const crearMock = crearCategoria as jest.MockedFunction<typeof crearCategoria>
@@ -45,9 +56,11 @@ function montar() {
   const onCreada = jest.fn()
   const envoltorio = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={cliente}>
-      {children}
-      {/* El modal va por un Portal, así que necesita su host. */}
-      <PortalHost />
+      <SafeAreaProvider initialMetrics={METRICAS}>
+        {children}
+        {/* El modal va por un Portal, así que necesita su host. */}
+        <PortalHost />
+      </SafeAreaProvider>
     </QueryClientProvider>
   )
   const vista = render(

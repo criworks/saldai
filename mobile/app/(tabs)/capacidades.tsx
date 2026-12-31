@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Alert } from '@/components/ui/Alert';
 import { MenuItem } from '@/components/ui/MenuItem';
 import { usePreferencias } from '@/features/perfil';
+import { ESPACIO_PARA_EL_FOOTER_SIMPLE } from '@/features/movimientos';
 
 /**
  * General > Capacidades: lo que la app puede hacer y el usuario prende o apaga.
@@ -28,6 +29,10 @@ import { usePreferencias } from '@/features/perfil';
  * ruta que no existe, así que la página va primero y el contenido después.
  */
 export default function CapacidadesScreen() {
+  // La app se dibuja debajo de la barra de navegación de Android, así que el
+  // footer se corre hacia arriba tanto como mida esa barra.
+  const insets = useSafeAreaInsets();
+
   const router = useRouter();
 
   // Mientras carga los switches se ven apagados, que es el estado de la v1: al
@@ -50,7 +55,7 @@ export default function CapacidadesScreen() {
         contentContainerStyle={{
           paddingHorizontal: 24, // xl
           paddingTop: 40, // 3xl
-          paddingBottom: 160, // Suficiente espacio para el footer
+          paddingBottom: ESPACIO_PARA_EL_FOOTER_SIMPLE + insets.bottom,
         }}
         showsVerticalScrollIndicator={false}
       >

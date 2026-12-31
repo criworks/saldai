@@ -1,17 +1,32 @@
 import { PortalHost } from '@rn-primitives/portal'
 import { render, screen, fireEvent } from '@testing-library/react-native'
 import React, { ReactNode } from 'react'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 import { SelectorDeAnio } from '../componentes/SelectorDeAnio'
 
+/**
+ * Medidas a mano y no `initialWindowMetrics`, que en los tests viene en `null`:
+ * sin métricas iniciales el provider no dibuja a sus hijos hasta medir, y el
+ * árbol queda vacío. El inset de abajo es el de un Android con gestos.
+ */
+const METRICAS = {
+  frame: { x: 0, y: 0, width: 412, height: 917 },
+  insets: { top: 24, left: 0, right: 0, bottom: 24 },
+}
+
 const anios = [2024, 2025, 2026]
 
-/** El selector va por un Portal, así que necesita su host. */
+/**
+ * El selector va por un Portal, así que necesita su host, y la hoja lee el
+ * inset de abajo para no quedar debajo de la barra de navegación: sin el
+ * provider de safe area no hay inset que leer.
+ */
 const envoltorio = ({ children }: { children: ReactNode }) => (
-  <>
+  <SafeAreaProvider initialMetrics={METRICAS}>
     {children}
     <PortalHost />
-  </>
+  </SafeAreaProvider>
 )
 
 function montar({ visible = true, onElegir = jest.fn(), onCancel = jest.fn() } = {}) {

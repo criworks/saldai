@@ -25,6 +25,10 @@
       "edgeToEdgeEnabled": true,
       "package": "com.crirun.saldai"
     },
+    "androidNavigationBar": {
+      "enforceContrast": false,
+      "barStyle": "light-content"
+    },
     "web": {
       "favicon": "./assets/favicon.png"
     },
@@ -32,6 +36,7 @@
     "plugins": [
       "expo-router",
       "expo-font",
+      "expo-navigation-bar",
       "expo-secure-store",
       "@react-native-community/datetimepicker"
     ],
