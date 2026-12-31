@@ -19,6 +19,8 @@ type MovimientosContextType = {
   mes: number;
   anio: number;
   setMes: (mes: number) => void;
+  /** El año que se está mirando. Cambiarlo deja el mes donde estaba. */
+  setAnio: (anio: number) => void;
   datos: DatosResponse | null;
   loading: boolean;
   refreshing: boolean;
@@ -32,16 +34,20 @@ type MovimientosContextType = {
 const MovimientosContext = createContext<MovimientosContextType | undefined>(undefined);
 
 /**
- * El mes que se está mirando, y sus movimientos.
+ * El mes y el año que se están mirando, y los movimientos de ese mes.
  *
  * Los movimientos los trae react-query: el mes que ya se cargó se muestra al toque
  * al volver a él, en vez de dejar la pantalla en esqueleto mientras se vuelve a
  * pedir lo mismo, y un error de red se reintenta solo (ver `lib/consultas`).
  * El contexto queda con lo que es estado de la app de verdad: qué mes se mira.
+ *
+ * El año era fijo —el del calendario, sin forma de cambiarlo— y por eso la app
+ * no podía mostrar nada de otro año aunque la API y la caché ya estuvieran
+ * armadas por año. Lo elige la vista de meses (`aniosDisponibles`).
  */
 export function MovimientosProvider({ children }: { children: ReactNode }) {
   const [mes, setMes] = useState(new Date().getMonth() + 1);
-  const [anio] = useState(new Date().getFullYear());
+  const [anio, setAnio] = useState(new Date().getFullYear());
 
   const cliente = useQueryClient();
   const consulta = useQuery(consultaDelMes(mes, anio));
@@ -49,11 +55,13 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
   // Cuando el mes que se mira ya llegó, se pide por detrás el anterior, que es
   // a donde se va casi siempre al revisar movimientos: así abrirlo no muestra el
   // esqueleto. Si ya está en caché y fresco, `prefetchQuery` no va a la red.
-  // Enero no adelanta diciembre porque la app todavía no cruza de año.
+  // Desde enero el anterior es diciembre del año pasado, que ahora se puede
+  // mirar: antes el adelanto se salteaba porque no había cómo llegar ahí.
   const mesListo = consulta.isSuccess;
   useEffect(() => {
-    if (!mesListo || mes === 1) return;
-    cliente.prefetchQuery(consultaDelMes(mes - 1, anio));
+    if (!mesListo) return;
+    const anterior = mes === 1 ? { mes: 12, anio: anio - 1 } : { mes: mes - 1, anio };
+    cliente.prefetchQuery(consultaDelMes(anterior.mes, anterior.anio));
   }, [mesListo, mes, anio, cliente]);
 
   const datos = consulta.data ?? null;
@@ -87,6 +95,7 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
       mes,
       anio,
       setMes,
+      setAnio,
       datos,
       loading,
       refreshing,

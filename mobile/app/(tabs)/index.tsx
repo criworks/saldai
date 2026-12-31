@@ -258,7 +258,7 @@ export default function DashboardScreen() {
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <View className="w-full flex-col">
-            <EncabezadoDelMes mes={mes} total={totalMostrado} loading={loading} />
+            <EncabezadoDelMes mes={mes} anio={anio} total={totalMostrado} loading={loading} />
           </View>
         }
         ListEmptyComponent={vacio}

@@ -1,15 +1,18 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import React, { useCallback } from 'react';
+import { CaretRight } from 'phosphor-react-native';
+import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, Pressable, ScrollView, RefreshControl } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { formatearMonto } from '@saldai/core';
 import { colors, MESES } from '@/constants/theme';
 import {
+  aniosDisponibles,
   consultaDelMes,
   ESPACIO_PARA_EL_FOOTER,
   fetchMovimientosAnuales,
+  SelectorDeAnio,
   useMovimientos,
 } from '@/features/movimientos';
 import { llaves } from '@/lib/consultas';
@@ -17,8 +20,13 @@ import { Alert } from '@/components/ui/Alert';
 
 export default function MesesScreen() {
   const router = useRouter();
-  const { setMes, anio: currentYear } = useMovimientos();
+  const { setMes, setAnio, anio: currentYear } = useMovimientos();
   const insets = useSafeAreaInsets();
+
+  const [selectorAbierto, setSelectorAbierto] = useState(false);
+  // La ventana se arma una vez por montaje: depende del día, y recalcularla en
+  // cada render haría que la lista cambie de identidad sin que cambie nada.
+  const anios = useMemo(() => aniosDisponibles(), []);
 
   // Los totales del año salen de la caché: volver a esta pantalla los muestra
   // al toque y los revalida detrás, y el alta de un movimiento los invalida sola.
@@ -75,6 +83,21 @@ export default function MesesScreen() {
     <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-background">
       <Alert visible={!!error} message={error || ''} type="error" />
 
+      {/*
+        Elegir el año deja el mes donde estaba: la pantalla es la grilla de los
+        doce meses de ese año, y lo que la persona viene a hacer es compararlos.
+      */}
+      <SelectorDeAnio
+        visible={selectorAbierto}
+        anio={currentYear}
+        anios={anios}
+        onElegir={(anio) => {
+          setAnio(anio);
+          setSelectorAbierto(false);
+        }}
+        onCancel={() => setSelectorAbierto(false)}
+      />
+
       <ScrollView
         contentContainerStyle={{ 
           paddingHorizontal: 24,
@@ -92,9 +115,18 @@ export default function MesesScreen() {
       >
         <View className="flex-col gap-xxl w-full items-center pt-xl">
           <View className="flex-row items-center justify-start w-full gap-lg">
-            <Text className="text-subtitle text-muted-foreground font-normal">
-              {currentYear}
-            </Text>
+            <Pressable
+              onPress={() => setSelectorAbierto(true)}
+              accessibilityRole="button"
+              accessibilityLabel={`${currentYear}, elegir otro año`}
+              testID="elegir-anio"
+              className="flex-row items-center gap-sm py-2 -ml-2 px-2 rounded-md active:opacity-80"
+            >
+              <Text className="text-subtitle text-muted-foreground font-normal">
+                {currentYear}
+              </Text>
+              <CaretRight size={18} className="text-muted-foreground" weight="bold" />
+            </Pressable>
           </View>
 
           {error ? (

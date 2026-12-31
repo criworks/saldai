@@ -23,6 +23,7 @@ export {
   nombreRelativoDelDia,
   tituloDelDia,
 } from './fechas'
+export { ANIOS_HACIA_ADELANTE, ANIOS_HACIA_ATRAS, aniosDisponibles } from './anios'
 export { agruparPorDia } from './agrupacion'
 export {
   ACCION_DESCARTAR,
@@ -35,6 +36,7 @@ export { CategorySelector } from './componentes/CategorySelector'
 export { FormularioDeMovimiento } from './componentes/FormularioDeMovimiento'
 export type { ValoresDelMovimiento } from './componentes/FormularioDeMovimiento'
 export { EncabezadoDelMes } from './componentes/EncabezadoDelMes'
+export { SelectorDeAnio } from './componentes/SelectorDeAnio'
 export { ExpenseItem } from './componentes/ExpenseItem'
 export { GradientFooter } from './componentes/GradientFooter'
 export { PaymentMethodSelector } from './componentes/PaymentMethodSelector'
