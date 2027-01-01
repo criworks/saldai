@@ -99,6 +99,14 @@ test('las rutas protegidas responden 401 sin token, antes de tocar la base', asy
         .patch('/categorias/0f1c6b5a-9d2e-4c3b-8a7f-1e2d3c4b5a69')
         .send({ nombre: 'Ocio', emoji: '\u2615' }),
     () => request(app).delete('/categorias/0f1c6b5a-9d2e-4c3b-8a7f-1e2d3c4b5a69'),
+    () => request(app).get('/metodos'),
+    () => request(app).post('/metodos').send({ codigo: 'EF', nombre: 'Efectivo' }),
+    () => request(app).post('/metodos/sembrar'),
+    () =>
+      request(app)
+        .patch('/metodos/0f1c6b5a-9d2e-4c3b-8a7f-1e2d3c4b5a69')
+        .send({ codigo: 'EF', nombre: 'Efectivo' }),
+    () => request(app).delete('/metodos/0f1c6b5a-9d2e-4c3b-8a7f-1e2d3c4b5a69'),
   ]) {
     const res = await pedir()
     assert.strictEqual(res.status, 401)

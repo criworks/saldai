@@ -4,6 +4,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Alert } from '@/components/ui/Alert';
 import { MenuItem } from '@/components/ui/MenuItem';
+import { useMetodos } from '@/features/metodos';
 import { usePreferencias } from '@/features/perfil';
 import { ESPACIO_PARA_EL_FOOTER_SIMPLE } from '@/features/movimientos';
 
@@ -24,9 +25,13 @@ import { ESPACIO_PARA_EL_FOOTER_SIMPLE } from '@/features/movimientos';
  * para poder decidir si prenderla.
  *
  * **Las tres entran**: Recurrencias a su lista de planes, y Categorías y
- * Métodos de pago a su página, que por ahora está vacía. Se crearon vacías a
- * propósito: la fila necesita su chevron y el chevron no puede apuntar a una
- * ruta que no existe, así que la página va primero y el contenido después.
+ * Métodos de pago a la suya, donde se arma la lista de cada una.
+ *
+ * **Prender Métodos de pago le crea al perfil EF y TC como métodos suyos**, la
+ * primera vez y nada más. Va en los dos lugares donde está ese switch —acá y
+ * en la página de la capacidad— porque es el switch el que lo decide, no la
+ * pantalla: prenderlo desde acá y encontrar la lista vacía al entrar sería la
+ * capacidad a medias.
  */
 export default function CapacidadesScreen() {
   // La app se dibuja debajo de la barra de navegación de Android, así que el
@@ -46,6 +51,11 @@ export default function CapacidadesScreen() {
     guardando,
     error,
   } = usePreferencias();
+
+  // Los dos de siempre, la primera vez que se prende la capacidad. La base lo
+  // hace idempotente con una marca, así que apagar y prender no se los
+  // devuelve a quien los borró.
+  const { sembrar } = useMetodos();
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
@@ -88,7 +98,10 @@ export default function CapacidadesScreen() {
               title="Métodos de pago"
               descripcion="Clasifica tus movimientos según de dónde salga tu dinero."
               switchValue={metodosVisibles}
-              onSwitchChange={(activo) => guardar({ metodosActivo: activo })}
+              onSwitchChange={async (activo) => {
+                await guardar({ metodosActivo: activo });
+                if (activo) await sembrar();
+              }}
               switchDisabled={guardando}
               onPress={() => router.push('/capacidad-metodos')}
             />

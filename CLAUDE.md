@@ -84,6 +84,28 @@ porque perder el movimiento entero por una lista auxiliar es peor.
 `POST /movimientos/parsear` no las carga: no pide sesión, así que todo lo que
 parsea queda en "Sin categoría" aunque la línea traiga una categoría escrita.
 
+**Los métodos de pago también son del usuario** (1-ene-2027). `public.metodos`
+son los que él declaró, y sus reglas están en `metodos-propios.js`. Un método
+**no es una categoría con otro nombre**: lleva **dos caracteres que escribe la
+persona** y un nombre largo, y no lleva emoji. Los dos caracteres son lo que se
+ve en la burbuja, lo que se escribe en la línea de captura y **lo que
+`movimientos.metodo` guarda**, que es lo que deja renombrar un método sin
+reescribir la historia.
+
+`metodos.js` —EF, TC y sus alias— sigue existiendo, y ahí está la diferencia
+con lo que pasó con las categorías: **EF y TC no quedaron solo para pintar el
+pasado, se le siembran al perfil como métodos suyos** la primera vez que
+prende la capacidad, con sus códigos de siempre. Por eso los movimientos ya
+registrados siguen calzando sin backfill. La siembra es
+`sembrar_metodos_iniciales()` y es idempotente por `preferencias.metodos_sembrados`:
+sin esa marca, alguien que borra los dos y apaga y prende el switch se los
+encuentra de vuelta.
+
+Los topes de `metodos-propios.js` se llaman `NOMBRE_DE_METODO_MAX` y no
+`NOMBRE_MAX` como los de las categorías porque **`index.js` esparce cada
+submódulo en un solo objeto**: dos claves iguales no fallan, gana en silencio
+la del `require` posterior.
+
 `ediciones.js` hace lo propio para la edición a mano de un movimiento: qué
 campos se pueden corregir, sus topes, y qué queda marcado como editado.
 
@@ -123,6 +145,11 @@ Endpoints:
 | `POST /categorias` | sí |
 | `PATCH /categorias/:id` | sí |
 | `DELETE /categorias/:id` | sí |
+| `GET /metodos` | sí |
+| `POST /metodos` | sí |
+| `POST /metodos/sembrar` | sí |
+| `PATCH /metodos/:id` | sí |
+| `DELETE /metodos/:id` | sí |
 | `POST /movimientos/parsear` | no |
 | `POST /movimientos` | sí |
 | `PATCH /movimientos/:id` | sí |

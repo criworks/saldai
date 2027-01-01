@@ -40,6 +40,7 @@ export const llaves = {
   movimientosDelMes: (mes: number, anio: number) => ['movimientos', anio, mes] as const,
   totalesAnuales: (anio: number) => ['movimientos-anuales', anio] as const,
   categorias: () => ['categorias'] as const,
+  metodos: () => ['metodos'] as const,
   preferencias: () => ['preferencias'] as const,
   recurrencias: () => ['recurrencias'] as const,
   /**

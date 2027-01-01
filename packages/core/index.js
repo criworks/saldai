@@ -11,6 +11,7 @@ module.exports = {
   ...require('./categorias-propias'),
   ...require('./emoji'),
   ...require('./metodos'),
+  ...require('./metodos-propios'),
   ...require('./dinero'),
   ...require('./fechas'),
   ...require('./fechas-humanas'),
