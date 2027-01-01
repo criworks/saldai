@@ -46,7 +46,7 @@ function rutasDeMetodos({ limites }) {
     // El nombre repetido lo detecta el único de la tabla y no una consulta
     // previa: entre el select y el insert cabe otro pedido del mismo usuario.
     if (error?.code === UNICO_VIOLADO) {
-      return conflicto(res, 'Ya tenés un método de pago con ese nombre.')
+      return conflicto(res, 'Ya tenés un método de pago con ese nombre o con esos dos caracteres.')
     }
     if (error) return errorDeBase(res, 'Error al crear el método de pago', error)
 
@@ -64,7 +64,7 @@ function rutasDeMetodos({ limites }) {
     )
 
     if (error?.code === UNICO_VIOLADO) {
-      return conflicto(res, 'Ya tenés un método de pago con ese nombre.')
+      return conflicto(res, 'Ya tenés un método de pago con ese nombre o con esos dos caracteres.')
     }
     if (error) return errorDeBase(res, 'Error al editar el método de pago', error)
     if (!data) return noEncontrado(res, 'No se encontró el método de pago.')
@@ -84,6 +84,20 @@ function rutasDeMetodos({ limites }) {
     if (!data) return noEncontrado(res, 'No se encontró el método de pago.')
 
     return res.status(200).json({ ok: true, errores: [], datos: null })
+  })
+
+  // ── POST /metodos/sembrar ────────────────────────────────────────────────
+  //
+  // Los dos de siempre, EF y TC, como métodos del perfil. Lo llama la app al
+  // prender la capacidad, y es idempotente: la marca de `preferencias` evita
+  // que alguien que los borró se los encuentre de vuelta al prender el switch
+  // otra vez.
+  router.post('/sembrar', limites.conSesion, requireAuth, async (req, res) => {
+    const { data, error } = await repositorioDeMetodos(req.token).sembrar()
+
+    if (error) return errorDeBase(res, 'Error al crear los métodos de pago iniciales', error)
+
+    return res.status(200).json({ ok: true, errores: [], datos: data ?? [] })
   })
 
   return router

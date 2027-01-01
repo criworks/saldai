@@ -22,15 +22,15 @@ function repositorioDeMetodos(token) {
     listar() {
       return supabase
         .from('metodos')
-        .select('id, nombre, emoji, creado_en')
+        .select('id, codigo, nombre, creado_en')
         .order('creado_en', { ascending: true })
     },
 
-    crear(userId, { nombre, emoji }) {
+    crear(userId, { codigo, nombre }) {
       return supabase
         .from('metodos')
-        .insert({ user_id: userId, nombre, emoji })
-        .select('id, nombre, emoji, creado_en')
+        .insert({ user_id: userId, codigo, nombre })
+        .select('id, codigo, nombre, creado_en')
         .single()
     },
 
@@ -38,13 +38,24 @@ function repositorioDeMetodos(token) {
      * `maybeSingle()` y no `single()`: un id que no existe, o que es de otro
      * usuario, devuelve cero filas y eso es un 404, no un error de base.
      */
-    editar(id, { nombre, emoji }) {
+    editar(id, { codigo, nombre }) {
       return supabase
         .from('metodos')
-        .update({ nombre, emoji })
+        .update({ codigo, nombre })
         .eq('id', id)
-        .select('id, nombre, emoji, creado_en')
+        .select('id, codigo, nombre, creado_en')
         .maybeSingle()
+    },
+
+    /**
+     * Siembra EF y TC la primera vez que el perfil prende la capacidad.
+     *
+     * Va por una función de Postgres porque escribe dos tablas —los métodos y
+     * la marca de `preferencias`— y a medias deja un perfil al que se le
+     * vuelven a sembrar los que ya borró.
+     */
+    sembrar() {
+      return supabase.rpc('sembrar_metodos_iniciales')
     },
 
     eliminar(id) {

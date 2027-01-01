@@ -114,18 +114,19 @@ export declare function esMetodoValido(metodo: unknown): boolean
 /** Un método de pago que declaró el usuario, como lo devuelve la API. */
 export interface MetodoPropio {
   id: string
+  /** Los dos caracteres de la burbuja, y lo que guarda `movimiento.metodo`. */
+  codigo: string
   nombre: string
-  emoji: string
   creado_en: string
 }
 
 /** El cuerpo de `POST /metodos` y de `PATCH /metodos/:id`. */
 export interface NuevoMetodo {
+  codigo: string
   nombre: string
-  emoji: string
 }
 
-/** `GET /metodos` */
+/** `GET /metodos` y `POST /metodos/sembrar` */
 export interface MetodosPropios {
   ok: true
   errores: []
@@ -139,9 +140,11 @@ export interface RespuestaDeMetodo {
   datos: MetodoPropio
 }
 
+export declare const LARGO_DEL_CODIGO: number
+export declare const CODIGO_VALIDO: RegExp
 export declare const NOMBRE_DE_METODO_MAX: number
-export declare const EMOJI_DE_METODO_MAX: number
 export declare function normalizarNombreDeMetodo(nombre: unknown): string
+export declare function normalizarCodigoDeMetodo(codigo: unknown): string
 export declare function validarMetodoPropio(
   entrada: unknown
 ):

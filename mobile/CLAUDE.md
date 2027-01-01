@@ -66,6 +66,7 @@ app/                        # Rutas (Expo Router)
   playground.tsx            # Pruebas de UI (solo en dev con mocks)
 features/movimientos/            # Estado, componentes y llamadas de movimientos
 features/categorias/        # Las categorías del usuario: la fila, el modal y sus llamadas
+features/metodos/           # Los métodos de pago del usuario: la fila, el campo y sus llamadas
 features/recurrencias/      # Planes, propuestas pendientes y confirmación
 features/auth/              # Lo mismo para la sesión
 components/ui/              # Solo primitivos sin dominio
@@ -392,6 +393,22 @@ en el mismo lugar en todas las filas de la lista no hay una fila distinta que
 explicar. **Se entra con la capacidad apagada igual**, que antes tampoco se
 podía: la página es donde se ve qué hay guardado, y es lo que se quiere mirar
 antes de prenderla.
+
+**Un método de pago no es una categoría con otro nombre.** Las dos pantallas
+de capacidad son gemelas —agregar no depende del switch, editar reusa la fila
+con la que se crea, cancelar devuelve lo que estaba—, pero un método lleva
+**dos caracteres que escribe el usuario** y un nombre largo, y no lleva emoji.
+Por eso en `CampoDeMetodo` la burbuja **sí es un campo de texto normal**, con
+su caret a la vista, al revés que la del emoji de `CampoDeCategoria`, que lo
+esconde para leerse como un botón: ahí el teclado era un rodeo para elegir un
+emoji, y acá es donde de verdad se escribe. Lo que entra se fuerza a mayúsculas
+y se filtra a letras y números, que es lo que acepta el check de la base.
+
+**Prender Métodos de pago siembra EF y TC**, y la llamada va en los **dos**
+lugares donde está ese switch —`capacidades` y `capacidad-metodos`— porque es
+el switch el que lo decide, no la pantalla: prenderlo desde la lista y
+encontrar la página vacía al entrar sería la capacidad a medias. La idempotencia
+no está acá sino en la base, en `preferencias.metodos_sembrados`.
 
 **El footer y la barra de navegación de Android.** El footer (`GradientFooter`)
 está en `position: absolute`: no empuja el contenido, lo tapa, y su degradado es
