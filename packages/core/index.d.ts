@@ -111,6 +111,43 @@ export declare function normalizarMetodo(raw: string | null | undefined): {
 }
 export declare function esMetodoValido(metodo: unknown): boolean
 
+/** Un método de pago que declaró el usuario, como lo devuelve la API. */
+export interface MetodoPropio {
+  id: string
+  nombre: string
+  emoji: string
+  creado_en: string
+}
+
+/** El cuerpo de `POST /metodos` y de `PATCH /metodos/:id`. */
+export interface NuevoMetodo {
+  nombre: string
+  emoji: string
+}
+
+/** `GET /metodos` */
+export interface MetodosPropios {
+  ok: true
+  errores: []
+  datos: MetodoPropio[]
+}
+
+/** `POST /metodos` y `PATCH /metodos/:id` */
+export interface RespuestaDeMetodo {
+  ok: true
+  errores: []
+  datos: MetodoPropio
+}
+
+export declare const NOMBRE_DE_METODO_MAX: number
+export declare const EMOJI_DE_METODO_MAX: number
+export declare function normalizarNombreDeMetodo(nombre: unknown): string
+export declare function validarMetodoPropio(
+  entrada: unknown
+):
+  | { ok: true; errores: []; valor: NuevoMetodo }
+  | { ok: false; errores: string[]; valor: null }
+
 // ── Montos ─────────────────────────────────────────────────────────────────
 
 export declare const LOCALE: 'es-CL'

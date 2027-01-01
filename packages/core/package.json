@@ -9,6 +9,7 @@
     "./categorias-propias": "./categorias-propias.js",
     "./emoji": "./emoji.js",
     "./metodos": "./metodos.js",
+    "./metodos-propios": "./metodos-propios.js",
     "./dinero": "./dinero.js",
     "./fechas": "./fechas.js",
     "./fechas-humanas": "./fechas-humanas.js",
