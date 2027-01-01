@@ -31,12 +31,12 @@ const DEL_MES: MovimientosDelMes = {
   ],
 }
 
-const PREFERENCIAS = (activo: boolean): Preferencias => ({
+const PREFERENCIAS = (activo: boolean, metodos = false): Preferencias => ({
   ok: true,
   errores: [],
   datos: {
     categorias: { habilitado: true, activo },
-    metodos: { habilitado: true, activo: false },
+    metodos: { habilitado: true, activo: metodos },
     recurrencias: { habilitado: true, activo: true },
     zona: null,
   },
@@ -61,11 +61,15 @@ function propsDeTabBar(ruta: string) {
 
 /** El estado del filtro y un botón para cambiar de mes, a la vista del test. */
 function Sonda() {
-  const { selectedCategory } = useFilter()
+  const { selectedCategory, selectedMetodo, setSelectedMetodo } = useFilter()
   const { setMes } = useMovimientos()
   return (
     <>
       <Text testID="elegida">{selectedCategory ?? 'ninguna'}</Text>
+      <Text testID="metodo-elegido">{selectedMetodo ?? 'ninguno'}</Text>
+      <Text testID="elegir-ef" onPress={() => setSelectedMetodo('EF')}>
+        efectivo
+      </Text>
       <Text testID="otro-mes" onPress={() => setMes(3)}>
         marzo
       </Text>
@@ -133,24 +137,89 @@ test('cambiar de mes suelta el filtro', async () => {
   await waitFor(() => expect(screen.getByTestId('elegida')).toHaveTextContent('ninguna'))
 })
 
-test('el chip de categorías lleva al desglose y vuelve', async () => {
+test('el icono de desglose entra al primero disponible y vuelve al listado', async () => {
   montar()
-  fireEvent.press(await screen.findByTestId('chip-categorias'))
+  fireEvent.press(await screen.findByTestId('chip-desglose'))
   expect(navegar).toHaveBeenCalledWith('por-categoria')
 
   navegar.mockClear()
   montar('por-categoria')
-  fireEvent.press(await screen.findByTestId('chip-categorias'))
+  fireEvent.press(await screen.findByTestId('chip-desglose'))
   expect(navegar).toHaveBeenCalledWith('index')
 })
 
-test('con las categorías apagadas no hay burbujas ni chip', async () => {
+test('con solo los métodos prendidos, el icono entra a su desglose', async () => {
+  // El destino no es `por-categoria` fijo: con las categorías apagadas, esa
+  // pantalla solo sabe decir que están apagadas.
+  preferenciasMock.mockResolvedValue(PREFERENCIAS(false, true))
+  montar()
+
+  fireEvent.press(await screen.findByTestId('chip-desglose'))
+  expect(navegar).toHaveBeenCalledWith('por-metodo')
+})
+
+test('en un desglose están los dos nombres, y el otro lleva al otro desglose', async () => {
+  preferenciasMock.mockResolvedValue(PREFERENCIAS(true, true))
+  montar('por-categoria')
+
+  expect(await screen.findByTestId('chip-por-categoria')).toBeTruthy()
+  fireEvent.press(screen.getByTestId('chip-por-metodo'))
+  expect(navegar).toHaveBeenCalledWith('por-metodo')
+})
+
+test('los nombres de los desgloses no están en el listado', async () => {
+  preferenciasMock.mockResolvedValue(PREFERENCIAS(true, true))
+  montar()
+
+  await waitFor(() => expect(screen.getByText('En curso')).toBeTruthy())
+  expect(screen.queryByTestId('chip-por-categoria')).toBeNull()
+  expect(screen.queryByTestId('chip-por-metodo')).toBeNull()
+})
+
+test('con un método filtrado, sus burbujas reemplazan a las de categoría', async () => {
+  // Al método se llega desde su desglose: la burbuja está para soltarlo, que
+  // sin ella dejaría el mes recortado sin nada que tocar.
+  preferenciasMock.mockResolvedValue(PREFERENCIAS(true, true))
+  montar()
+  await waitFor(() => expect(screen.getByLabelText('Mercado')).toBeTruthy())
+
+  fireEvent.press(screen.getByTestId('elegir-ef'))
+
+  await waitFor(() => expect(screen.getByTestId('filtro-metodo-EF')).toBeTruthy())
+  expect(screen.queryByLabelText('Mercado')).toBeNull()
+
+  fireEvent.press(screen.getByTestId('filtro-metodo-EF'))
+  await waitFor(() => expect(screen.getByTestId('metodo-elegido')).toHaveTextContent('ninguno'))
+  expect(screen.getByLabelText('Mercado')).toBeTruthy()
+})
+
+test('cambiar de mes suelta también el filtro de método', async () => {
+  preferenciasMock.mockResolvedValue(PREFERENCIAS(true, true))
+  montar()
+  await waitFor(() => expect(screen.getByLabelText('Mercado')).toBeTruthy())
+  fireEvent.press(screen.getByTestId('elegir-ef'))
+  await waitFor(() => expect(screen.getByTestId('metodo-elegido')).toHaveTextContent('EF'))
+
+  fireEvent.press(screen.getByTestId('otro-mes'))
+
+  await waitFor(() => expect(screen.getByTestId('metodo-elegido')).toHaveTextContent('ninguno'))
+})
+
+test('con las dos funciones apagadas no hay burbujas ni icono de desglose', async () => {
   preferenciasMock.mockResolvedValue(PREFERENCIAS(false))
   montar()
 
   await waitFor(() => expect(screen.getByText('En curso')).toBeTruthy())
-  expect(screen.queryByTestId('chip-categorias')).toBeNull()
+  expect(screen.queryByTestId('chip-desglose')).toBeNull()
   expect(screen.queryByLabelText('Mercado')).toBeNull()
+})
+
+test('en la lista de meses no está el icono de desglose', async () => {
+  // El desglose sería de un mes que no se está mirando.
+  montar('meses')
+
+  await waitFor(() => expect(screen.getByText('En curso')).toBeTruthy())
+  expect(screen.queryByTestId('chip-desglose')).toBeNull()
 })
 
 test('en una pantalla de ajuste no se muestra la fila de filtros', async () => {
@@ -158,7 +227,7 @@ test('en una pantalla de ajuste no se muestra la fila de filtros', async () => {
 
   await waitFor(() => expect(screen.getByLabelText('Volver a configuraciones')).toBeTruthy())
   expect(screen.queryByText('En curso')).toBeNull()
-  expect(screen.queryByTestId('chip-categorias')).toBeNull()
+  expect(screen.queryByTestId('chip-desglose')).toBeNull()
 })
 
 describe('en la vista de un movimiento', () => {

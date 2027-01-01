@@ -39,12 +39,12 @@ const DEL_MES: MovimientosDelMes = {
   ],
 }
 
-const PREFERENCIAS = (activo: boolean): Preferencias => ({
+const PREFERENCIAS = (activo: boolean, metodos = false): Preferencias => ({
   ok: true,
   errores: [],
   datos: {
     categorias: { habilitado: true, activo },
-    metodos: { habilitado: true, activo: false },
+    metodos: { habilitado: true, activo: metodos },
     recurrencias: { habilitado: true, activo: true },
     zona: null,
   },
@@ -56,6 +56,16 @@ function ElegirCategoria({ categoria }: { categoria: string | null }) {
   return (
     <Pressable testID="elegir" onPress={() => setSelectedCategory(categoria)}>
       <Text>elegir</Text>
+    </Pressable>
+  )
+}
+
+/** Ídem para el método de pago, que en la app se elige desde su desglose. */
+function ElegirMetodo() {
+  const { setSelectedMetodo } = useFilter()
+  return (
+    <Pressable testID="elegir-metodo" onPress={() => setSelectedMetodo('TC')}>
+      <Text>elegir método</Text>
     </Pressable>
   )
 }
@@ -72,6 +82,7 @@ function montar(categoria: string | null = null) {
           <MovimientosProvider>
             {children}
             <ElegirCategoria categoria={categoria} />
+            <ElegirMetodo />
           </MovimientosProvider>
         </FilterProvider>
       </QueryClientProvider>
@@ -128,6 +139,62 @@ test('una categoría sin movimientos en el mes se dice distinto de un mes vacío
 
   await waitFor(() => expect(screen.getByText('No hay movimientos de Ocio este mes')).toBeTruthy())
   expect(screen.queryByText('No hay movimientos este mes')).toBeNull()
+})
+
+test('con un método elegido quedan solo sus movimientos, y el total es el suyo', async () => {
+  preferenciasMock.mockResolvedValue(PREFERENCIAS(true, true))
+  montar()
+  await waitFor(() => expect(screen.getByText('pan')).toBeTruthy())
+
+  fireEvent.press(screen.getByTestId('elegir-metodo'))
+
+  await waitFor(() => expect(screen.queryByText('pan')).toBeNull())
+  expect(screen.getByText('uber')).toBeTruthy()
+  // Dos veces: el total de arriba y el monto de la única fila que queda.
+  expect(screen.getAllByText('$2.000')).toHaveLength(2)
+  expect(screen.queryByText('$6.000')).toBeNull()
+})
+
+test('un método sin movimientos en el mes se dice con su nombre largo', async () => {
+  preferenciasMock.mockResolvedValue(PREFERENCIAS(true, true))
+  movimientosMock.mockResolvedValue({
+    ...DEL_MES,
+    datos: DEL_MES.datos.filter((m) => m.metodo === 'EF'),
+  })
+  montar()
+  await waitFor(() => expect(screen.getByText('pan')).toBeTruthy())
+
+  fireEvent.press(screen.getByTestId('elegir-metodo'))
+
+  await waitFor(() =>
+    expect(screen.getByText('No hay movimientos de Tarjeta de crédito este mes')).toBeTruthy(),
+  )
+})
+
+test('elegir un método suelta la categoría que estuviera puesta', async () => {
+  // Los dos filtros son excluyentes: con los dos puestos, el footer muestra
+  // las burbujas de uno solo y el otro queda sin forma de soltarse.
+  preferenciasMock.mockResolvedValue(PREFERENCIAS(true, true))
+  montar('Mercado')
+  await waitFor(() => expect(screen.getByText('pan')).toBeTruthy())
+
+  fireEvent.press(screen.getByTestId('elegir'))
+  await waitFor(() => expect(screen.queryByText('uber')).toBeNull())
+
+  fireEvent.press(screen.getByTestId('elegir-metodo'))
+
+  await waitFor(() => expect(screen.getByText('uber')).toBeTruthy())
+  expect(screen.queryByText('pan')).toBeNull()
+})
+
+test('con los métodos apagados el filtro de método no se aplica', async () => {
+  montar()
+  await waitFor(() => expect(screen.getByText('pan')).toBeTruthy())
+
+  fireEvent.press(screen.getByTestId('elegir-metodo'))
+
+  await waitFor(() => expect(screen.getByText('$6.000')).toBeTruthy())
+  expect(screen.getByText('pan')).toBeTruthy()
 })
 
 test('con las categorías apagadas el filtro no se aplica', async () => {

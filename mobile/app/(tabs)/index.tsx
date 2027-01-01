@@ -1,4 +1,4 @@
-import { formatearMonto } from '@saldai/core'
+import { formatearMonto, NOMBRES_METODOS } from '@saldai/core'
 import { useRouter } from 'expo-router'
 import React, { useMemo, useState } from 'react'
 import {
@@ -52,11 +52,15 @@ export default function DashboardScreen() {
   const { categoriasVisibles, metodosVisibles, recurrenciasVisibles } = usePreferencias()
   const { categorias: categoriasPropias } = useCategorias()
 
-  // La categoría elegida en el footer. Si la función está apagada el filtro no
-  // se aplica: el footer no muestra las burbujas para soltarlo, así que una
+  // Lo elegido en el footer. Si la función está apagada el filtro no se
+  // aplica: el footer no muestra las burbujas para soltarlo, así que una
   // selección vieja dejaría el listado recortado sin forma de volver atrás.
-  const { selectedCategory } = useFilter()
+  // Son excluyentes —lo garantiza `FilterContext`—, así que acá hay uno o
+  // ninguno, nunca los dos.
+  const { selectedCategory, selectedMetodo } = useFilter()
   const filtro = categoriasVisibles ? selectedCategory : null
+  const filtroDeMetodo = metodosVisibles ? selectedMetodo : null
+  const hayFiltro = !!filtro || !!filtroDeMetodo
 
   // Tocar una fila abre la vista del movimiento, que es una ruta y no un bottom
   // sheet: es la misma pantalla con la que se registra, y la barra de abajo le
@@ -68,9 +72,9 @@ export default function DashboardScreen() {
   // pide algo: una propuesta pendiente es plata que ya salió y que todavía no
   // está contada en el total del mes.
   //
-  // Con el filtro de categoría puesto no se muestran: el listado está recortado
-  // a una categoría y las propuestas no son parte de ese recorte, así que
-  // quedarían entre filas que sí lo están.
+  // Con un filtro puesto no se muestran: el listado está recortado a una
+  // categoría o a un método y las propuestas no son parte de ese recorte, así
+  // que quedarían entre filas que sí lo están.
   const { propuestas, confirmar, omitir } = usePropuestas()
 
   // Cuál propuesta está esperando respuesta de la API, por llave de plan y
@@ -105,17 +109,18 @@ export default function DashboardScreen() {
 
   const movimientosVisibles = useMemo(() => {
     const delMes = datos?.datos ?? []
+    if (filtroDeMetodo) return delMes.filter((g) => g.metodo === filtroDeMetodo)
     if (!filtro) return delMes
     // `|| SIN_CATEGORIA` como en el desglose: un movimiento sin categoría cae en el
     // mismo grupo por el que se puede filtrar.
     return delMes.filter((g) => (g.categoria || SIN_CATEGORIA) === filtro)
-  }, [datos?.datos, filtro])
+  }, [datos?.datos, filtro, filtroDeMetodo])
 
   // Las propuestas que esta pantalla puede mostrar. Con la función apagada no
   // hay ninguna —es lo único que le pide algo a la persona, así que apagarla
   // sin sacarlas de acá no apagaría nada— y con el filtro de categoría puesto
   // tampoco.
-  const propuestasVisibles = recurrenciasVisibles && !filtro ? propuestas : []
+  const propuestasVisibles = recurrenciasVisibles && !hayFiltro ? propuestas : []
 
   // El mes que se está mirando, como lo escribe la columna `date`: así una
   // propuesta se reparte por prefijo y no hay que volver a parsear la fecha.
@@ -168,13 +173,13 @@ export default function DashboardScreen() {
   // Con filtro, el total es el de lo que se ve. El total del mes arriba de una
   // lista recortada es un número que no corresponde a ninguna de sus filas.
   const totalMostrado = useMemo(
-    () => (filtro ? movimientosVisibles.reduce((suma, g) => suma + g.monto, 0) : totalMes),
-    [filtro, movimientosVisibles, totalMes],
+    () => (hayFiltro ? movimientosVisibles.reduce((suma, g) => suma + g.monto, 0) : totalMes),
+    [hayFiltro, movimientosVisibles, totalMes],
   )
 
   const hayMovimientosEnElMes = !loading && !error && !!datos && datos.cantidad > 0
   const sinMovimientos = !loading && !error && (!datos || datos.cantidad === 0)
-  // El mes tiene movimientos pero ninguno de la categoría elegida: es distinto de un
+  // El mes tiene movimientos pero ninguno de lo elegido: es distinto de un
   // mes vacío y se dice distinto, porque lo que hay que hacer es soltar el
   // filtro y no registrar un movimiento.
   const sinResultados = hayMovimientosEnElMes && secciones.length === 0
@@ -216,7 +221,7 @@ export default function DashboardScreen() {
   ) : sinResultados ? (
     <View className="w-full flex-col pt-xl items-start">
       <Text className="text-muted-foreground text-body font-medium">
-        No hay movimientos de {filtro} este mes
+        No hay movimientos de {filtro ?? (filtroDeMetodo ? NOMBRES_METODOS[filtroDeMetodo] : '')} este mes
       </Text>
     </View>
   ) : sinMovimientos ? (

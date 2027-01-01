@@ -53,6 +53,8 @@ app/                        # Rutas (Expo Router)
   (tabs)/meses.tsx
   (tabs)/mes-contable.tsx
   (tabs)/categorias.tsx
+  (tabs)/por-categoria.tsx  # El mes sumado por categoría
+  (tabs)/por-metodo.tsx     # El mismo mes sumado por método de pago
   (tabs)/configuraciones.tsx
   (tabs)/capacidades.tsx    # General > Capacidades: los switches de las funciones
   (tabs)/recurrencias.tsx   # La lista de planes de recurrencia (se entra desde Capacidades)
@@ -122,6 +124,33 @@ una pantalla, y están ahí porque antes estaban copiados en cada una:
   quedan montadas, así que sin el foco un tap llega también a la otra —y el
   tacho terminaba un plan que nadie estaba mirando—; y sin el ref el check
   guardaría el borrador del primer render.
+
+**Los dos desgloses del mes son pantallas gemelas.** `por-categoria` y
+`por-metodo` suman el mismo mes, cambiando con qué campo agrupan, y los dos
+derivan la cuenta de los movimientos que `MovimientosContext` ya tiene en
+caché: no son otra consulta, así que el mes elegido se arrastra solo. La
+diferencia es el orden de las filas: las categorías van por monto y los métodos
+en el orden del catálogo de `@saldai/core`, porque son dos filas fijas y
+ordenarlas por lo gastado las haría cambiar de lugar de un mes a otro. Tocar
+una fila deja el listado filtrado por ella.
+
+**El footer entra y sale de los desgloses con un icono, no con un chip.** La
+fila de "En curso" lleva al lado un `FadersHorizontal`: desde el listado entra
+al primer desglose disponible y desde un desglose vuelve al listado. El
+destino **no** es `por-categoria` fijo, porque con las categorías apagadas esa
+pantalla solo sabe decir que están apagadas. Los nombres de los dos desgloses
+van en una fila propia que **solo se dibuja dentro de un desglose**, en el
+mismo lugar que ocupan las burbujas en el listado: nunca las dos filas a la
+vez, así el footer mide lo mismo en las tres vistas y las listas reservan abajo
+un solo número.
+
+**Los dos filtros del listado son excluyentes**, y lo garantiza
+`FilterContext` y no cada pantalla. El footer tiene una sola fila de burbujas:
+muestra las de categoría, y las de método —EF y TC— **solo mientras el filtro
+de método está puesto**, porque al método se llega desde su desglose y lo que
+hace falta en el listado es poder soltarlo. Con los dos filtros puestos a la
+vez uno quedaría sin burbuja con la que soltarse, y el mes recortado sin forma
+de volver atrás.
 
 **La flecha de volver del footer también sale de la ruta.** Hay tres grupos:
 `zona-horaria` y `capacidades` vuelven a configuraciones, que es de donde se

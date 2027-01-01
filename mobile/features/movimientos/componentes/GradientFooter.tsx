@@ -1,4 +1,4 @@
-import { ArrowLeft, BellSimple, CardsThree, Nut, Plus, Check, Trash } from 'phosphor-react-native';
+import { ArrowLeft, BellSimple, CardsThree, FadersHorizontal, Nut, Plus, Check, Trash } from 'phosphor-react-native';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useMemo } from 'react';
@@ -6,7 +6,7 @@ import { LayoutChangeEvent, Pressable, ScrollView, Text, View, DeviceEventEmitte
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SIN_CATEGORIA } from '@saldai/core';
+import { NOMBRES_METODOS, SIN_CATEGORIA } from '@saldai/core';
 import { colors, spacing, withAlpha } from '@/constants/theme';
 import { emojiDeCategoria, useCategorias } from '@/features/categorias';
 import { useVolver } from '@/features/navegacion';
@@ -19,10 +19,10 @@ export function GradientFooter(props: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const safePaddingBottom = 24 + insets.bottom;
 
-  const { mes, setMes, categorias } = useMovimientos();
-  const { categoriasVisibles } = usePreferencias();
+  const { mes, setMes, categorias, metodos } = useMovimientos();
+  const { categoriasVisibles, metodosVisibles } = usePreferencias();
   const { categorias: categoriasPropias } = useCategorias();
-  const { selectedCategory, setSelectedCategory } = useFilter();
+  const { selectedCategory, setSelectedCategory, selectedMetodo, setSelectedMetodo } = useFilter();
   const volver = useVolver();
 
   // Las categorías que de verdad tiene el mes, y **no por monto**: ordenadas por
@@ -48,7 +48,8 @@ export function GradientFooter(props: BottomTabBarProps) {
   // tiene dejaría el listado vacío, y la burbuja para soltarlo tampoco estaría.
   useEffect(() => {
     setSelectedCategory(null);
-  }, [mes, setSelectedCategory]);
+    setSelectedMetodo(null);
+  }, [mes, setSelectedCategory, setSelectedMetodo]);
 
   // El footer no se desmonta cuando sube el teclado: se va animado contra la
   // misma curva del sistema que mueve el form en captura. Un `return null`
@@ -68,9 +69,16 @@ export function GradientFooter(props: BottomTabBarProps) {
   const isListaActive = routeName === 'index';
   const isMesesViewActive = routeName === 'meses';
   const isPorCategoriaActive = routeName === 'por-categoria';
-  // Las tres son la misma sección: el mes que se está mirando. El footer les
+  const isPorMetodoActive = routeName === 'por-metodo';
+  /*
+    Los dos desgloses del mes: el mismo mes sumado por categoría o por método
+    de pago. El footer los trata igual, y la fila de arriba deja pasar de uno
+    al otro.
+  */
+  const esDesglose = isPorCategoriaActive || isPorMetodoActive;
+  // Las cuatro son la misma sección: el mes que se está mirando. El footer les
   // deja el icono encendido y el degradado.
-  const isMovimientosActive = isListaActive || isMesesViewActive || isPorCategoriaActive;
+  const isMovimientosActive = isListaActive || isMesesViewActive || esDesglose;
   const isCapturaActive = routeName === 'captura';
   const isConfiguracionesActive = routeName === 'configuraciones';
   const isCuentaActive = routeName === 'cuenta';
@@ -107,6 +115,33 @@ export function GradientFooter(props: BottomTabBarProps) {
     }
   };
 
+  /*
+    Los desgloses a los que se puede entrar, en el orden en que van los chips.
+    Es una lista y no dos banderas porque con una sola función prendida el chip
+    que queda tiene que ser el que abre el icono: con `por-categoria` fijo como
+    destino, el usuario que solo tiene métodos caía en una pantalla que le
+    decía que las categorías están apagadas.
+  */
+  const desgloses = [
+    ...(categoriasVisibles ? [{ ruta: 'por-categoria', titulo: 'Categorías', activo: isPorCategoriaActive }] : []),
+    ...(metodosVisibles ? [{ ruta: 'por-metodo', titulo: 'Métodos', activo: isPorMetodoActive }] : []),
+  ];
+
+  /*
+    El icono de controles entra y sale de los desgloses: desde el listado abre
+    el primero que esté disponible, y desde un desglose vuelve al listado. Es
+    el lugar donde antes estaba el chip "Categorías", que dejó de alcanzar
+    cuando los desgloses pasaron a ser dos: los dos nombres van en su propia
+    fila, y acá queda el interruptor.
+  */
+  const alternarDesglose = () => {
+    if (esDesglose) {
+      props.navigation.navigate('index');
+      return;
+    }
+    if (desgloses.length > 0) props.navigation.navigate(desgloses[0].ruta);
+  };
+
   // El gradiente (fade) solo es necesario si estamos en la vista principal (index)
   // ya que es la única que tiene scroll largo con items que necesitan el efecto fade-out
   // y que tiene filas extras (categorías, filtro "En curso").
@@ -114,13 +149,16 @@ export function GradientFooter(props: BottomTabBarProps) {
 
   const content = (
     <View className="flex-col gap-sm px-xl">
-      {/* Categories Row (Emojis) */}
       {/*
-        Las burbujas filtran el listado, así que van solo sobre el listado: en
-        el desglose por categoría cada fila ya es una categoría, y en la lista
-        de meses no hay nada que filtrar.
+        La fila de arriba. En el listado son las burbujas con las que se filtra,
+        y en un desglose son los dos nombres para pasar de uno al otro: nunca
+        las dos cosas a la vez, así el footer mide lo mismo en las tres vistas
+        y las listas reservan abajo un solo número.
       */}
-      {categoriasVisibles && isListaActive && categoriasDelMes.length > 0 && (
+      {/* Burbujas de categoría: filtran el listado, así que van solo sobre el
+          listado. En el desglose cada fila ya es una categoría, y en la lista
+          de meses no hay nada que filtrar. */}
+      {categoriasVisibles && isListaActive && !(metodosVisibles && selectedMetodo) && categoriasDelMes.length > 0 && (
         <View className="mb-lg -mx-xl">
           <ScrollView
             horizontal
@@ -152,6 +190,53 @@ export function GradientFooter(props: BottomTabBarProps) {
         </View>
       )}
 
+      {/*
+        Las burbujas de método, y **solo mientras el filtro está puesto**. Al
+        método se llega desde su desglose, no desde acá: lo que hace falta en
+        el listado es poder soltarlo, y sin la burbuja el mes quedaba recortado
+        sin nada que tocar para volver atrás. Ocupan el lugar de las de
+        categoría porque los dos filtros son excluyentes.
+      */}
+      {metodosVisibles && isListaActive && !!selectedMetodo && (
+        <View className="mb-lg -mx-xl">
+          <View className="flex-row justify-center items-center gap-sm px-xl">
+            {metodos.map(([metodo]) => (
+              <Pressable
+                key={metodo}
+                accessibilityRole="button"
+                accessibilityLabel={NOMBRES_METODOS[metodo]}
+                accessibilityState={{ selected: selectedMetodo === metodo }}
+                testID={`filtro-metodo-${metodo}`}
+                onPress={() => setSelectedMetodo(selectedMetodo === metodo ? null : metodo)}
+                className={`${selectedMetodo === metodo ? 'bg-secondary' : 'bg-transparent'} rounded-full w-xxl h-xxl items-center justify-center active:opacity-80`}
+              >
+                <Text className="text-muted-foreground text-detail font-medium">{metodo}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      )}
+
+      {/* Los dos desgloses, en el desglose: el activo marcado, el otro a un toque. */}
+      {esDesglose && desgloses.length > 0 && (
+        <View className="flex-row justify-center items-center w-full mb-lg gap-sm">
+          {desgloses.map(({ ruta, titulo, activo }) => (
+            <Pressable
+              key={ruta}
+              accessibilityRole="button"
+              accessibilityState={{ selected: activo }}
+              testID={`chip-${ruta}`}
+              className={`rounded-full px-md py-sm active:opacity-80 ${activo ? 'bg-secondary' : 'bg-transparent'}`}
+              onPress={() => props.navigation.navigate(ruta)}
+            >
+              <Text className={`${activo ? 'text-foreground' : 'text-muted-foreground'} text-detail font-normal leading-[14px]`}>
+                {titulo}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+
       {/* Filters Row (Centrado) */}
       {!isConfiguracionesActive && !isCapturaActive && !isCuentaActive && !esPantallaDeAjuste && !esPaginaDeCapacidad && !esMovimiento && (
         <View className="flex-row justify-center items-center w-full mb-sm gap-sm">
@@ -168,23 +253,28 @@ export function GradientFooter(props: BottomTabBarProps) {
           </Pressable>
 
           {/*
-            Cambia entre los movimientos del mes y el mismo mes sumado por
-            categoría, sin tocar qué mes se mira: desde un mes pasado se ve su
-            desglose igual que el del mes en curso. Vuelve a tocarlo y se
-            vuelve al listado, así el chip es el camino de ida y de vuelta.
+            El interruptor de los desgloses. No va en la lista de meses: ahí el
+            desglose sería de un mes que no se está mirando.
           */}
-          {categoriasVisibles && (
+          {!isMesesViewActive && desgloses.length > 0 && (
             <Pressable
               accessibilityRole="button"
-              testID="chip-categorias"
-              className={`rounded-full px-md py-sm active:opacity-80 ${isPorCategoriaActive ? 'bg-secondary' : 'bg-transparent'}`}
-              onPress={() =>
-                props.navigation.navigate(isPorCategoriaActive ? 'index' : 'por-categoria')
-              }
+              accessibilityLabel={esDesglose ? 'Volver al listado del mes' : 'Ver el mes desglosado'}
+              accessibilityState={{ selected: esDesglose }}
+              testID="chip-desglose"
+              className={`w-xxl h-xxl rounded-full items-center justify-center active:opacity-80 ${esDesglose ? 'bg-secondary' : 'bg-transparent'}`}
+              onPress={alternarDesglose}
             >
-              <Text className={`${isPorCategoriaActive ? 'text-foreground' : 'text-muted-foreground'} text-detail font-normal leading-[14px]`}>
-                Categorías
-              </Text>
+              {/*
+                El color va por prop y no por `className`, igual que la flecha
+                de volver: un icono `regular` de phosphor es un trazo con
+                `fill="none"`, así que la clase del texto no lo pinta.
+              */}
+              <FadersHorizontal
+                size={24}
+                color={esDesglose ? colors.text : colors.textMuted}
+                weight="bold"
+              />
             </Pressable>
           )}
         </View>

@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { createContext, useContext, useEffect, useState, ReactNode, useMemo } from 'react';
-import type { Movimiento, MovimientosDelMes } from '@saldai/core';
+import type { Metodo, Movimiento, MovimientosDelMes } from '@saldai/core';
+import { METODOS_VALIDOS } from '@saldai/core';
 import { consultaDelMes } from './consultaDelMes';
 
 // El contrato de la API vive en @saldai/core, para que mobile y la API no se
@@ -8,7 +9,12 @@ import { consultaDelMes } from './consultaDelMes';
 // `categoria` eran `string` suelto.
 export type { Movimiento } from '@saldai/core'
 
-export interface CategoriaInfo {
+/**
+ * Lo que suma un grupo de movimientos del mes. Sirve igual para una categoría
+ * y para un método de pago: los dos desgloses son la misma cuenta sobre el
+ * mismo mes, cambiando con qué campo se agrupa.
+ */
+export interface TotalDelGrupo {
   total: number
   cantidad: number
 }
@@ -27,7 +33,13 @@ type MovimientosContextType = {
   error: string | null;
   /** Vuelve a pedir el mes que se está mirando (pull to refresh, reintento). */
   fetchMovimientos: () => Promise<void>;
-  categorias: [string, CategoriaInfo][];
+  categorias: [string, TotalDelGrupo][];
+  /**
+   * El mes sumado por método de pago, en el orden del catálogo de
+   * `@saldai/core` y no por monto: son dos filas fijas, y ordenarlas por lo
+   * gastado las haría saltar de lugar entre un mes y otro.
+   */
+  metodos: [Metodo, TotalDelGrupo][];
   totalMes: number;
 };
 
@@ -77,7 +89,7 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
   };
 
   const categorias = useMemo(() => {
-    const porCategoria = datos?.datos?.reduce((acc: Record<string, CategoriaInfo>, g: Movimiento) => {
+    const porCategoria = datos?.datos?.reduce((acc: Record<string, TotalDelGrupo>, g: Movimiento) => {
       const cat = g.categoria || 'Sin categoría';
       if (!acc[cat]) acc[cat] = { total: 0, cantidad: 0 };
       acc[cat].total += g.monto;
@@ -86,6 +98,23 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
     }, {}) ?? {};
 
     return Object.entries(porCategoria).sort((a, b) => b[1].total - a[1].total);
+  }, [datos]);
+
+  // Solo los métodos que el mes tiene: una fila en $0 para un método que no se
+  // usó no dice nada y ocupa el lugar de la que sí.
+  const metodos = useMemo(() => {
+    const porMetodo = datos?.datos?.reduce((acc: Record<string, TotalDelGrupo>, g: Movimiento) => {
+      const metodo = g.metodo;
+      if (!metodo) return acc;
+      if (!acc[metodo]) acc[metodo] = { total: 0, cantidad: 0 };
+      acc[metodo].total += g.monto;
+      acc[metodo].cantidad += 1;
+      return acc;
+    }, {}) ?? {};
+
+    return METODOS_VALIDOS
+      .filter((metodo) => porMetodo[metodo])
+      .map((metodo) => [metodo, porMetodo[metodo]] as [Metodo, TotalDelGrupo]);
   }, [datos]);
 
   const totalMes = datos?.total ?? 0;
@@ -102,6 +131,7 @@ export function MovimientosProvider({ children }: { children: ReactNode }) {
       error: consulta.error instanceof Error ? consulta.error.message : null,
       fetchMovimientos,
       categorias,
+      metodos,
       totalMes,
     }}>
       {children}
