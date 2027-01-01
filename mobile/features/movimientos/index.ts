@@ -6,7 +6,7 @@
  * expone.
  */
 export { MovimientosProvider, useMovimientos } from './MovimientosContext'
-export type { CategoriaInfo, DatosResponse, Movimiento } from './MovimientosContext'
+export type { DatosResponse, Movimiento, TotalDelGrupo } from './MovimientosContext'
 export { FilterProvider, useFilter } from './FilterContext'
 export { useMovimientoMutation } from './useMovimientoMutation'
 export { consultaDelMes } from './consultaDelMes'

@@ -12,6 +12,7 @@ import {
   Clock,
   Calendar,
   CaretDown,
+  FadersHorizontal,
   X
 } from 'phosphor-react-native';
 
@@ -43,4 +44,5 @@ cssInterop(PencilSimple, iconConfig as any);
 cssInterop(Clock, iconConfig as any);
 cssInterop(Calendar, iconConfig as any);
 cssInterop(CaretDown, iconConfig as any);
+cssInterop(FadersHorizontal, iconConfig as any);
 cssInterop(X, iconConfig as any);
